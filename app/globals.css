@@ -12,6 +12,23 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Segmento da barra de progresso do player: enche de 0 a 100%.
+   Fica no @theme porque o Tailwind 4 descarta @keyframes soltos que nenhuma
+   classe usa; assim ele vira a classe `animate-encher`. A duração real vem
+   do player (DURACAO_TELA_MS). */
+@theme {
+  --animate-encher: encher 7s linear forwards;
+
+  @keyframes encher {
+    from {
+      width: 0%;
+    }
+    to {
+      width: 100%;
+    }
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

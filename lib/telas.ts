@@ -12,6 +12,9 @@ export const TELAS = [
   { slug: 'resumo', titulo: 'Resumo' },
 ] as const
 
+// Tempo de cada tela no avanço automático do player.
+export const DURACAO_TELA_MS = 7000
+
 export type SlugTela = (typeof TELAS)[number]['slug']
 
 export function indiceDaTela(slug: string): number {

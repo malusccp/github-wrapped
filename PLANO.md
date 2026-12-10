@@ -70,11 +70,12 @@ app/
 │       ├── @modal/
 │       │   ├── default.tsx          retorna null quando não há modal
 │       │   └── (.)compartilhar/page.tsx   mesma rota, aberta como modal
-│       └── [tela]/
+│       └── (player)/                route group (mudança, ver Etapa 3)
 │           ├── layout.tsx           player + barra de progresso (não remonta)
-│           ├── loading.tsx
-│           ├── error.tsx
-│           └── page.tsx             /[usuario]/[tela]
+│           └── [tela]/
+│               ├── loading.tsx
+│               ├── error.tsx
+│               └── page.tsx         /[usuario]/[tela]
 └── api/wrapped/[usuario]/
     ├── route.ts                     GET
     └── view/route.ts                POST
@@ -87,7 +88,7 @@ app/
   - O Resumo também mostra "Novos no ano" e a persona.
 - `compartilhar` é um segmento estático, então tem prioridade sobre `[tela]`.
 - `(.)compartilhar` usa `(.)` porque `@modal` é slot, não segmento: o modal está "no mesmo nível" de `compartilhar`.
-- Layout do player fica em `[tela]/layout.tsx`: ao trocar de tela só o `page.tsx` muda e a barra de progresso continua montada.
+- Layout do player: no começo ficou em `[tela]/layout.tsx` (como no enunciado); na Etapa 3 foi para `(player)/layout.tsx`, porque em `[tela]` ele remontava a cada tela.
 - Atenção (Cache Components): `params` é dado de requisição. Ler `params` dentro de `<Suspense>` ou em componentes com `'use cache'` recebendo o valor como argumento.
 
 Feito:
@@ -95,7 +96,7 @@ Feito:
 - [x] Route group `(site)` com layout próprio (cabeçalho com Início e Ranking).
 - [x] `/`, `/ranking` (estáticas, conteúdo nas Etapas 4 e 6), `/[usuario]` (capa) e `/[usuario]/[tela]` (5 telas).
 - [x] `@modal/(.)compartilhar` (modal) + `compartilhar/page.tsx` (página completa) + `@modal/default.tsx` e `@modal/[...catchAll]/page.tsx` (os dois devolvem `null`).
-- [x] `[tela]/layout.tsx` com o `Player` (barra de progresso).
+- [x] Layout com o `Player` (barra de progresso). Movido para `(player)/layout.tsx` na Etapa 3.
 - [x] `lib/telas.ts` (ordem das telas) e `lib/gerar.ts` (busca + calcula + salva; usado pela Server Action na Etapa 4).
 - [x] `/teste` continua até a Etapa 4: com `?salvar=1` grava um Wrapped para testar as rotas.
 - Testado: capa, 5 telas, modal abrindo pelo Resumo e fechando, F5 em `/compartilhar` mostra a página completa, tela inválida e usuário inexistente dão 404, `npm run build` sem erro.
@@ -115,6 +116,21 @@ Problemas encontrados:
 - Avanço automático a cada 6 s com `useRouter().push(...)`; setas ← → do teclado; clique na metade esquerda/direita volta/avança.
 - `<Link>` para "Começar" na capa e entre telas (com `prefetch`).
 - `router.prefetch` da próxima tela para a troca ser instantânea.
+
+Feito:
+- [x] Avanço automático a cada 7 s (`DURACAO_TELA_MS` em `lib/telas.ts`). O segmento da tela atual é uma animação CSS (`animate-encher`); quando termina (`onAnimationEnd`), o player chama `router.push` para a próxima tela. Na última tela (Resumo) não avança.
+- [x] Teclado: ← volta (na primeira tela volta para a capa), → avança, espaço pausa/continua. Botão ❚❚/▶ ao lado da barra.
+- [x] Clique: terço esquerdo da tela volta, o resto avança. Segurar o clique pausa (como nos stories). Links dentro da tela (repositórios, Compartilhar) funcionam normalmente.
+- [x] `<Link>` "Anterior" / "Próxima" (e "Ver de novo" no fim) embaixo do card, e "Começar" na capa.
+- [x] `router.prefetch` da próxima tela.
+- [x] Com o modal de Compartilhar aberto o player fica pausado e ignora teclado e clique.
+- Testado: barra é o mesmo elemento do DOM antes e depois de trocar de tela (não remonta), avanço automático a cada ~7 s, setas, clique dos dois lados, pausa por espaço, modal travando o player, `npm run build`.
+
+Problemas encontrados:
+- **O layout em `[tela]/layout.tsx` remontava a cada tela.** Um layout pertence ao segmento da pasta onde está; o segmento `[tela]` muda de valor (numeros → linguagens), então o Next recriava o layout e a barra. Solução: route group `(player)` dentro de `[usuario]` com o layout. Ele fica no nível de `[usuario]`, que não muda entre as telas. Bônus: a capa e o `/compartilhar` ficam fora do player.
+- **A animação não rodava.** O Tailwind 4 descarta `@keyframes` soltos no CSS que nenhuma classe usa. Solução: declarar a animação dentro do `@theme` (`--animate-encher`), o que cria a classe `animate-encher`.
+- **Com o modal aberto as setas continuavam navegando.** Na intercepting route, `useParams()` devolve os params da tela desenhada por baixo (o Resumo), não da URL. Solução: detectar o modal com `usePathname()`, que é sempre a URL real.
+- O Next 16 guarda a tela anterior montada e escondida (`display: none`, via `<Activity>`) para o botão Voltar ser instantâneo; por isso o modal fechado ainda aparece no DOM, mas invisível.
 
 **O que aprendi:**
 
