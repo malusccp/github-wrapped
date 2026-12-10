@@ -1,0 +1,21 @@
+// Ordem das telas da retrospectiva. Usada pelo player (barra de progresso,
+// avançar/voltar) e pela página [tela] para validar a URL.
+// Sem 'server-only': o player (Client Component) também importa.
+
+export const TELAS = [
+  { slug: 'numeros', titulo: 'Números do ano' },
+  { slug: 'linguagens', titulo: 'Linguagens' },
+  { slug: 'destaque', titulo: 'Repositório destaque' },
+  { slug: 'ritmo', titulo: 'Ritmo' },
+  { slug: 'resumo', titulo: 'Resumo' },
+] as const
+
+export type SlugTela = (typeof TELAS)[number]['slug']
+
+export function indiceDaTela(slug: string): number {
+  return TELAS.findIndex((t) => t.slug === slug)
+}
+
+export function telaValida(slug: string): slug is SlugTela {
+  return indiceDaTela(slug) !== -1
+}

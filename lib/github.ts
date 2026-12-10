@@ -2,9 +2,6 @@ import 'server-only'
 
 import type { GitHubEvent, GitHubRepo, GitHubUser } from './types'
 
-// Chamadas à API REST do GitHub. Só rodam no servidor: o 'server-only' acima
-// faz o build falhar se algum Client Component importar este arquivo, então o
-// GITHUB_TOKEN nunca vai parar no JavaScript do navegador.
 
 const API = 'https://api.github.com'
 
@@ -13,16 +10,13 @@ function headers(): HeadersInit {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
   }
-  // Sem token o limite é 60 req/hora; com token, 5.000.
   if (process.env.GITHUB_TOKEN) {
     h.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
   }
   return h
 }
 
-// Faz o GET e trata os erros da API.
-// - 404 → devolve null (usuário não existe; quem chama decide usar notFound()).
-// - 403/429 → lança erro, que sobe até o error.tsx mais próximo.
+
 async function githubGet<T>(path: string): Promise<T | null> {
   const res = await fetch(`${API}${path}`, { headers: headers() })
 
@@ -43,7 +37,7 @@ async function githubGet<T>(path: string): Promise<T | null> {
   return (await res.json()) as T
 }
 
-// Busca páginas de 100 itens até acabar ou chegar em maxPaginas.
+
 async function githubGetPaginas<T>(path: string, maxPaginas: number): Promise<T[] | null> {
   const todos: T[] = []
   for (let pagina = 1; pagina <= maxPaginas; pagina++) {

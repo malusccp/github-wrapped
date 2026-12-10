@@ -22,7 +22,7 @@ Problemas encontrados:
 - A `SUPABASE_URL` foi copiada com `/rest/v1/` no fim → erro "Invalid path specified in request URL". O `lib/supabase.ts` agora remove esse sufixo.
 - "permission denied for table wrapped" → faltavam os `grant` para o papel `service_role`.
 
-**O que aprendi:**
+**O que aprendi:** aprendi a usar um pouco do Supabase. Não conhecia a tecnologia e nunca tinha utilizado.
 
 ---
 
@@ -48,7 +48,7 @@ Feito:
 - Decisão: o 404 do GitHub devolve `null` em vez de lançar erro. A doc do `'use cache'` avisa que erros lançados dentro de função cacheada perdem as propriedades (`status`, classe), então para falha esperada é melhor devolver um valor.
 - Decisão: dia e hora do Ritmo calculados no fuso `America/Sao_Paulo` (a API devolve UTC).
 
-**O que aprendi:**
+**O que aprendi:** aprendi por que o erro 404 do GitHub devolve `null` em vez de lançar erro, e aprendi sobre a API do GitHub.
 
 ---
 
@@ -85,6 +85,21 @@ app/
 - `(.)compartilhar` usa `(.)` porque `@modal` é slot, não segmento: o modal está "no mesmo nível" de `compartilhar`.
 - Layout do player fica em `[tela]/layout.tsx`: ao trocar de tela só o `page.tsx` muda e a barra de progresso continua montada.
 - Atenção (Cache Components): `params` é dado de requisição. Ler `params` dentro de `<Suspense>` ou em componentes com `'use cache'` recebendo o valor como argumento.
+
+Feito:
+- [x] Layout raiz com `metadata` (template de título) e `next/font` (Geist), `lang="pt-BR"`.
+- [x] Route group `(site)` com layout próprio (cabeçalho com Início e Ranking).
+- [x] `/`, `/ranking` (estáticas, conteúdo nas Etapas 4 e 6), `/[usuario]` (capa) e `/[usuario]/[tela]` (5 telas).
+- [x] `@modal/(.)compartilhar` (modal) + `compartilhar/page.tsx` (página completa) + `@modal/default.tsx` e `@modal/[...catchAll]/page.tsx` (os dois devolvem `null`).
+- [x] `[tela]/layout.tsx` com o `Player` (barra de progresso).
+- [x] `lib/telas.ts` (ordem das telas) e `lib/gerar.ts` (busca + calcula + salva; usado pela Server Action na Etapa 4).
+- [x] `/teste` continua até a Etapa 4: com `?salvar=1` grava um Wrapped para testar as rotas.
+- Testado: capa, 5 telas, modal abrindo pelo Resumo e fechando, F5 em `/compartilhar` mostra a página completa, tela inválida e usuário inexistente dão 404, `npm run build` sem erro.
+
+Problemas encontrados:
+- `useParams()` no Player deu erro "URL data in a Client Component outside of `<Suspense>`". Com Cache Components até hook de cliente que lê a URL precisa de `<Suspense>`. Solução: a parte que lê a URL (`Controles`) fica dentro de um `<Suspense>` com a barra vazia como fallback.
+- Para o modal fechar ao voltar para o Resumo foi preciso o `@modal/[...catchAll]`: em navegação pelo cliente, um slot que não casa com a nova URL continua mostrando o conteúdo antigo.
+- Decisão: o modal fecha com `<Link>` (sem `router.back()`), assim não precisa de `'use client'` fora do player, das reações e do formulário.
 
 **O que aprendi:**
 

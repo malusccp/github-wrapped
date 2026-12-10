@@ -48,9 +48,7 @@ from wrapped w
 left join reactions r on r.wrapped_id = w.id
 group by w.id;
 
--- Permissões: projetos novos do Supabase não liberam automaticamente as
--- tabelas criadas por SQL. Só o servidor (service_role = chave secreta) acessa;
--- o navegador nunca fala com o banco, então anon/authenticated ficam de fora.
+
 grant usage on schema public to service_role;
 grant select, insert, update, delete on wrapped, reactions to service_role;
 grant select on wrapped_reactions to service_role;
