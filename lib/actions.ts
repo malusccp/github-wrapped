@@ -30,12 +30,11 @@ function lerUsuario(formData: FormData): string | null {
   return USUARIO_VALIDO.test(bruto) ? bruto.toLowerCase() : null
 }
 
-// Invalida o cache de tudo que mostra esse Wrapped (as tags são criadas com
-// cacheTag na Etapa 5). updateTag faz a próxima leitura buscar dado novo.
-function invalidar(usuario: string, tambemGitHub = false) {
+// Invalida o cache de tudo que mostra esse Wrapped. As tags são as mesmas do
+// cacheTag em lib/wrapped.ts. updateTag faz a próxima leitura buscar dado novo.
+function invalidar(usuario: string) {
   updateTag(`wrapped-${usuario}`)
   updateTag('ranking')
-  if (tambemGitHub) updateTag(`github-${usuario}`)
 }
 
 // ---- gerarWrapped: formulário da Home ----
@@ -57,7 +56,7 @@ export async function gerarWrapped(_anterior: EstadoForm, formData: FormData): P
     } catch (e) {
       return { erro: (e as Error).message, ok: null, valor }
     }
-    invalidar(usuario, true)
+    invalidar(usuario)
   }
 
   // redirect() funciona lançando um erro especial; por isso fica fora do try/catch.
@@ -77,6 +76,10 @@ export async function atualizarWrapped(_anterior: EstadoForm, formData: FormData
     return { erro: 'Já foi atualizado há menos de 1 minuto. Espere um pouco.', ok: null }
   }
 
+  // Expira o cache do GitHub ANTES de buscar: senão gerarESalvar receberia
+  // as respostas guardadas (de até 1 hora atrás) e nada mudaria.
+  updateTag(`github-${usuario}`)
+
   try {
     const salvo = await gerarESalvar(usuario)
     if (!salvo) return { erro: `O usuário “${usuario}” não existe mais no GitHub.`, ok: null }
@@ -84,7 +87,7 @@ export async function atualizarWrapped(_anterior: EstadoForm, formData: FormData
     return { erro: (e as Error).message, ok: null }
   }
 
-  invalidar(usuario, true)
+  invalidar(usuario)
   return { erro: null, ok: 'Atualizado com os dados mais recentes do GitHub!' }
 }
 

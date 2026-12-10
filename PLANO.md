@@ -171,6 +171,18 @@ Problemas encontrados:
 - Dentro de `'use cache'` não se lê `cookies()`/`headers()`: por isso o cliente do Supabase é o sem cookies.
 - Erros (404/403) não devem ser cacheados: a função lança e o Next não guarda o resultado.
 
+Feito:
+- [x] `lib/github.ts`: perfil, repositórios e eventos com `'use cache'` + `cacheTag('github-' + usuario)`. `cacheLife` condicional: sucesso `'hours'`, usuário inexistente `'minutes'`, limite/erro `'seconds'` (expira em 1 minuto). Guarda só os campos usados, não a resposta inteira do GitHub.
+- [x] `lib/wrapped.ts`: `getWrapped` e `getReactionCounts` com `cacheLife('days')` + `cacheTag('wrapped-' + usuario)`; `getMaisVistos` e `getMaisReagidos` com `cacheLife('minutes')` + `cacheTag('ranking')`. Escritas (salvar, reagir, visualização) nunca são cacheadas.
+- [x] Actions: `updateTag('wrapped-' + usuario)` e `updateTag('ranking')` depois de salvar. O "Atualizar" chama `updateTag('github-' + usuario)` ANTES de buscar no GitHub.
+- Testado com logs temporários no servidor: 4 páginas do mesmo Wrapped → 1 consulta ao Supabase; "Atualizar" foi de verdade ao GitHub (4 requisições) e releu o banco; reação atualizou a contagem na hora e continuou certa depois de recarregar; `npm run build`.
+
+Problemas encontrados / decisões:
+- **O plano original estava errado sobre erros.** A doc diz que um erro lançado de dentro de `'use cache'` chega ao chamador "reconstruído": em produção a mensagem vira um erro genérico com `digest`. Então a parte cacheada do GitHub DEVOLVE `{ ok: false, tipo, mensagem }` e a função pública (fora do cache) transforma em `null` (404) ou lança o `Error` com a mensagem certa. Como a falha também é um valor de retorno, ela seria cacheada: por isso o `cacheLife` condicional, que deixa a falha no cache por pouco tempo.
+- **Ordem do `updateTag` no "Atualizar".** Se o `updateTag('github-…')` viesse depois da busca, a busca pegaria as respostas guardadas e nada mudaria.
+- **Logs com selo `Cache` no terminal.** Em dev, o Next reimprime os `console.log` de uma função cacheada quando ela é servida do cache, com o selo `Cache`. Só as linhas sem o selo são execuções de verdade.
+- O cache padrão fica em memória. Na Vercel cada instância tem o seu, então o cache ajuda, mas não é compartilhado entre instâncias (para isso existiria `'use cache: remote'`).
+
 **O que aprendi:**
 
 ---

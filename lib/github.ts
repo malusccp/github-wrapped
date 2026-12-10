@@ -1,7 +1,7 @@
 import 'server-only'
 
+import { cacheLife, cacheTag } from 'next/cache'
 import type { GitHubEvent, GitHubRepo, GitHubUser } from './types'
-
 
 const API = 'https://api.github.com'
 
@@ -16,50 +16,134 @@ function headers(): HeadersInit {
   return h
 }
 
+// Resultado de uma busca. A parte cacheada DEVOLVE a falha em vez de lançar:
+// em produção, um erro lançado de dentro de 'use cache' chega ao chamador sem
+// a mensagem original (vira um erro genérico com digest).
+type Resposta<T> =
+  | { ok: true; dados: T }
+  | { ok: false; tipo: 'nao-encontrado' | 'limite' | 'erro'; mensagem: string }
 
-async function githubGet<T>(path: string): Promise<T | null> {
+async function buscar<T>(path: string): Promise<Resposta<T>> {
   const res = await fetch(`${API}${path}`, { headers: headers() })
 
-  if (res.status === 404) return null
+  if (res.status === 404) {
+    return { ok: false, tipo: 'nao-encontrado', mensagem: 'Não encontrado no GitHub.' }
+  }
 
   if (res.status === 403 || res.status === 429) {
     const reset = res.headers.get('x-ratelimit-reset')
     const quando = reset
       ? ` Tente de novo depois das ${new Date(Number(reset) * 1000).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.`
       : ''
-    throw new Error(`Limite de requisições da API do GitHub atingido.${quando}`)
+    return { ok: false, tipo: 'limite', mensagem: `Limite de requisições da API do GitHub atingido.${quando}` }
   }
 
   if (!res.ok) {
-    throw new Error(`Erro ${res.status} ao consultar a API do GitHub.`)
+    return { ok: false, tipo: 'erro', mensagem: `Erro ${res.status} ao consultar a API do GitHub.` }
   }
 
-  return (await res.json()) as T
+  return { ok: true, dados: (await res.json()) as T }
 }
 
-
-async function githubGetPaginas<T>(path: string, maxPaginas: number): Promise<T[] | null> {
+async function buscarPaginas<T>(path: string, maxPaginas: number): Promise<Resposta<T[]>> {
   const todos: T[] = []
   for (let pagina = 1; pagina <= maxPaginas; pagina++) {
     const sep = path.includes('?') ? '&' : '?'
-    const itens = await githubGet<T[]>(`${path}${sep}per_page=100&page=${pagina}`)
-    if (itens === null) return pagina === 1 ? null : todos
-    todos.push(...itens)
-    if (itens.length < 100) break
+    const r = await buscar<T[]>(`${path}${sep}per_page=100&page=${pagina}`)
+    if (!r.ok) return pagina === 1 ? r : { ok: true, dados: todos }
+    todos.push(...r.dados)
+    if (r.dados.length < 100) break
   }
-  return todos
+  return { ok: true, dados: todos }
 }
 
-export async function getUser(usuario: string): Promise<GitHubUser | null> {
-  return githubGet<GitHubUser>(`/users/${encodeURIComponent(usuario)}`)
+// Quanto tempo guardar no cache depende do resultado:
+// sucesso → horas; usuário inexistente → minutos; limite/erro → segundos
+// (o perfil 'seconds' expira em 1 minuto, então a falha não fica presa).
+function tempoDeVida(r: Resposta<unknown>) {
+  if (r.ok) cacheLife('hours')
+  else if (r.tipo === 'nao-encontrado') cacheLife('minutes')
+  else cacheLife('seconds')
+}
+
+// ---- Funções cacheadas ----
+// 'use cache' guarda o retorno; o argumento (usuario) faz parte da chave.
+// cacheTag marca a entrada para o botão "Atualizar" poder invalidar com
+// updateTag(`github-${usuario}`).
+
+async function userCacheado(usuario: string): Promise<Resposta<GitHubUser>> {
+  'use cache'
+  cacheTag(`github-${usuario}`)
+  const r = await buscar<GitHubUser>(`/users/${encodeURIComponent(usuario)}`)
+  tempoDeVida(r)
+  if (!r.ok) return r
+  // Guarda só os campos usados: a resposta do GitHub tem dezenas de campos.
+  const u = r.dados
+  return {
+    ok: true,
+    dados: {
+      login: u.login,
+      name: u.name,
+      avatar_url: u.avatar_url,
+      html_url: u.html_url,
+      bio: u.bio,
+      public_repos: u.public_repos,
+      followers: u.followers,
+      created_at: u.created_at,
+    },
+  }
 }
 
 // Até 300 repositórios (3 páginas). Basta para quase todo mundo.
-export async function getRepos(usuario: string): Promise<GitHubRepo[]> {
-  return (await githubGetPaginas<GitHubRepo>(`/users/${encodeURIComponent(usuario)}/repos?type=owner`, 3)) ?? []
+async function reposCacheados(usuario: string): Promise<Resposta<GitHubRepo[]>> {
+  'use cache'
+  cacheTag(`github-${usuario}`)
+  const r = await buscarPaginas<GitHubRepo>(`/users/${encodeURIComponent(usuario)}/repos?type=owner`, 3)
+  tempoDeVida(r)
+  if (!r.ok) return r
+  return {
+    ok: true,
+    dados: r.dados.map((x) => ({
+      name: x.name,
+      description: x.description,
+      html_url: x.html_url,
+      language: x.language,
+      stargazers_count: x.stargazers_count,
+      fork: x.fork,
+      created_at: x.created_at,
+    })),
+  }
 }
 
 // A API de eventos só guarda os últimos 30 dias e no máximo 300 eventos.
+async function eventosCacheados(usuario: string): Promise<Resposta<GitHubEvent[]>> {
+  'use cache'
+  cacheTag(`github-${usuario}`)
+  const r = await buscarPaginas<GitHubEvent>(`/users/${encodeURIComponent(usuario)}/events/public`, 3)
+  tempoDeVida(r)
+  if (!r.ok) return r
+  return { ok: true, dados: r.dados.map((e) => ({ type: e.type, created_at: e.created_at })) }
+}
+
+// ---- API pública do módulo ----
+// Fora do cache, a falha vira o comportamento esperado pelo resto do app:
+// 404 → null / lista vazia; limite ou erro → lança Error com a mensagem
+// (aqui a mensagem é preservada e chega ao error.tsx ou à Server Action).
+
+function desembrulhar<T>(r: Resposta<T>, seNaoEncontrado: T): T {
+  if (r.ok) return r.dados
+  if (r.tipo === 'nao-encontrado') return seNaoEncontrado
+  throw new Error(r.mensagem)
+}
+
+export async function getUser(usuario: string): Promise<GitHubUser | null> {
+  return desembrulhar<GitHubUser | null>(await userCacheado(usuario.toLowerCase()), null)
+}
+
+export async function getRepos(usuario: string): Promise<GitHubRepo[]> {
+  return desembrulhar(await reposCacheados(usuario.toLowerCase()), [])
+}
+
 export async function getEvents(usuario: string): Promise<GitHubEvent[]> {
-  return (await githubGetPaginas<GitHubEvent>(`/users/${encodeURIComponent(usuario)}/events/public`, 3)) ?? []
+  return desembrulhar(await eventosCacheados(usuario.toLowerCase()), [])
 }

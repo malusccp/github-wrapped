@@ -1,16 +1,29 @@
 import 'server-only'
 
+import { cacheLife, cacheTag } from 'next/cache'
 import { supabase } from './supabase'
 import type { ContagemReacoes, ItemRanking, TipoReacao, WrappedData, WrappedRow } from './types'
 
 // Leitura e escrita das tabelas `wrapped` e `reactions`.
+// As LEITURAS usam 'use cache': as telas leem do banco sem ir ao Supabase a
+// cada visita. As Server Actions chamam updateTag com as mesmas tags depois
+// de gravar, então a próxima leitura já vem com o dado novo.
+// As ESCRITAS nunca são cacheadas.
 
 // Wrapped mais recente do usuário (o ano é o maior salvo).
 export async function getWrapped(usuario: string): Promise<WrappedRow | null> {
+  return wrappedCacheado(usuario.toLowerCase())
+}
+
+async function wrappedCacheado(usuario: string): Promise<WrappedRow | null> {
+  'use cache'
+  cacheLife('days')
+  cacheTag(`wrapped-${usuario}`)
+
   const { data, error } = await supabase()
     .from('wrapped')
     .select('*')
-    .eq('username', usuario.toLowerCase())
+    .eq('username', usuario)
     .order('year', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -43,7 +56,12 @@ export async function saveWrapped(
   return data as WrappedRow
 }
 
-export async function getReactionCounts(wrappedId: string): Promise<ContagemReacoes> {
+// Recebe o usuário só para marcar a tag: reagir() invalida `wrapped-${usuario}`.
+export async function getReactionCounts(wrappedId: string, usuario: string): Promise<ContagemReacoes> {
+  'use cache'
+  cacheLife('days')
+  cacheTag(`wrapped-${usuario}`)
+
   const { data, error } = await supabase()
     .from('reactions')
     .select('kind')
@@ -67,8 +85,14 @@ export async function incrementViews(wrappedId: string): Promise<void> {
 }
 
 // ---- Ranking (usa a view wrapped_reactions do schema.sql) ----
+// Cache curto ('minutes'): visualizações mudam o tempo todo e não vale
+// invalidar a cada uma. Reações e Wrappeds novos invalidam a tag 'ranking'.
 
 export async function getMaisVistos(limite = 10): Promise<ItemRanking[]> {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag('ranking')
+
   const { data, error } = await supabase()
     .from('wrapped_reactions')
     .select('username, year, views, total_reactions')
@@ -80,6 +104,10 @@ export async function getMaisVistos(limite = 10): Promise<ItemRanking[]> {
 }
 
 export async function getMaisReagidos(limite = 10): Promise<ItemRanking[]> {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag('ranking')
+
   const { data, error } = await supabase()
     .from('wrapped_reactions')
     .select('username, year, views, total_reactions')

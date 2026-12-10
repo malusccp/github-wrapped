@@ -288,7 +288,7 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
 
 // Busca a contagem de reações no servidor e entrega para o formulário (cliente).
 async function ReacoesDoResumo({ wrapped }: { wrapped: WrappedRow }) {
-  const contagem = await getReactionCounts(wrapped.id)
+  const contagem = await getReactionCounts(wrapped.id, wrapped.username)
   return <Reacoes wrappedId={wrapped.id} usuario={wrapped.username} contagem={contagem} />
 }
 
