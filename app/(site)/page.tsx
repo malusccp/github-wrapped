@@ -1,15 +1,14 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { FormGerar } from '@/components/Formularios'
-import { ListaEsqueleto, ListaWrappeds, metricaViews } from '@/components/ListaWrappeds'
+import { CartoesEsqueleto, CartoesWrappeds } from '@/components/ListaWrappeds'
 import { AnoPixelado } from '@/components/AnoPixelado'
 import { em } from '@/components/cartaz'
-import { getMaisVistos, getRecentes } from '@/lib/wrapped'
+import { getMaisVistos } from '@/lib/wrapped'
 
 // Home (/). Rota estática: o título e o formulário vão no HTML gerado no build.
-// As duas listas ficam em <Suspense> independentes: cada uma aparece quando
-// os seus dados chegam, sem esperar a outra, e o resto da página não espera
-// nenhuma das duas.
+// Os mais vistos e o ano pixelado ficam em <Suspense> independentes: cada um
+// aparece quando os seus dados chegam, e o resto da página não espera.
 export default function HomePage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-20 px-6 pb-20 pt-8">
@@ -20,11 +19,11 @@ export default function HomePage() {
             className="animate-entrar font-titulo text-6xl font-extrabold leading-[0.9] tracking-[-0.04em] sm:text-7xl"
             style={em(100)}
           >
-            Seu ano no GitHub, <span className="text-limao">em stories.</span>
+            Abra o seu ano <span className="text-limao">de código.</span>
           </h1>
           <p className="animate-entrar max-w-md text-lg text-creme/70" style={em(200)}>
-            Linguagens, repositório destaque, seu horário de programar e a sua carta de persona dev. Digite um
-            usuário para começar.
+            Suas linguagens, um recado da sua favorita, a sua carta de persona e alguém que programa igualzinho a você.
+            Digite um usuário do GitHub e abra o presente.
           </p>
           <div className="animate-entrar" style={em(300)}>
             <FormGerar />
@@ -35,38 +34,22 @@ export default function HomePage() {
         </Suspense>
       </section>
 
-      <div className="grid gap-12 md:grid-cols-2">
-        <section className="flex flex-col gap-4">
-          <div className="flex items-baseline justify-between border-b-2 border-creme pb-2">
-            <h2 className="font-titulo text-3xl font-extrabold tracking-tight">Mais vistos</h2>
-            <Link href="/ranking" className="font-mono text-sm text-limao hover:underline">
-              ver ranking →
-            </Link>
-          </div>
-          <Suspense fallback={<ListaEsqueleto />}>
-            <MaisVistos />
-          </Suspense>
-        </section>
-
-        <section className="flex flex-col gap-4">
-          <div className="border-b-2 border-creme pb-2">
-            <h2 className="font-titulo text-3xl font-extrabold tracking-tight">Gerados agora há pouco</h2>
-          </div>
-          <Suspense fallback={<ListaEsqueleto />}>
-            <Recentes />
-          </Suspense>
-        </section>
-      </div>
+      <section className="flex flex-col gap-5">
+        <div className="flex items-baseline justify-between border-b-2 border-creme pb-2">
+          <h2 className="font-titulo text-3xl font-extrabold tracking-tight">Os mais abertos</h2>
+          <Link href="/ranking" className="font-mono text-sm text-limao hover:underline">
+            ver ranking →
+          </Link>
+        </div>
+        <Suspense fallback={<CartoesEsqueleto />}>
+          <MaisVistos />
+        </Suspense>
+      </section>
     </main>
   )
 }
 
 async function MaisVistos() {
   const itens = await getMaisVistos(5)
-  return <ListaWrappeds itens={itens} metrica={metricaViews} numerada />
-}
-
-async function Recentes() {
-  const itens = await getRecentes(5)
-  return <ListaWrappeds itens={itens} metrica={(i) => String(i.year)} />
+  return <CartoesWrappeds itens={itens} />
 }
