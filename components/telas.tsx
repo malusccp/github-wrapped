@@ -745,14 +745,11 @@ function CapaLinguagem({
 export function TelaConexao({ wrapped }: { wrapped: WrappedRow }) {
   const { gemeo, perfil } = wrapped.data
   if (!gemeo) return <SemGemeo fundo="bg-tinta" />
-  const { dica } = gemeo
   const emComum = gemeo.emComum ?? (gemeo.comum ? [gemeo.comum.nome] : [])
 
-  // As duas "capas" do meio: as 2 linguagens em comum mais fortes. Se só há
-  // uma, a segunda é a dica do outro eu.
+  // As duas "capas" do meio: as 2 linguagens em comum mais fortes.
   const primeira = emComum[0] ?? null
-  const segunda = emComum[1] ?? dica?.nome ?? null
-  const segundaEhDica = !emComum[1] && !!dica
+  const segunda = emComum[1] ?? null
 
   return (
     <section className="relative h-full overflow-hidden bg-tinta text-creme">
@@ -824,20 +821,14 @@ export function TelaConexao({ wrapped }: { wrapped: WrappedRow }) {
         </div>
 
         <p className="animate-entrar mt-[4cqw] text-center text-[4.4cqw] leading-snug" style={em(2900)}>
-          {primeira && segunda && !segundaEhDica ? (
+          {primeira && segunda ? (
             <>
               Vocês vão de <b className="text-limao">{primeira}</b> a <b className="text-limao">{segunda}</b> no mesmo
               ritmo.
             </>
           ) : primeira ? (
             <>
-              Vocês dois vivem de <b className="text-limao">{primeira}</b>
-              {segundaEhDica && (
-                <>
-                  , e seu outro eu ainda manda bem em <b className="text-chiclete">{segunda}</b>
-                </>
-              )}
-              .
+              Vocês dois vivem de <b className="text-limao">{primeira}</b>.
             </>
           ) : (
             <>Vocês programam no mesmo ritmo.</>
@@ -849,13 +840,6 @@ export function TelaConexao({ wrapped }: { wrapped: WrappedRow }) {
           )}
           <i className="text-chiclete">Arrepiei.</i>
         </p>
-
-        {/* A dica, quando não virou uma das capas. */}
-        {dica && !segundaEhDica && (
-          <p className="animate-entrar mt-[3cqw] text-center font-mono text-[3.2cqw] opacity-80" style={em(3600)}>
-            dica do seu outro eu: experimente <b className="text-chiclete">{dica.nome}</b>
-          </p>
-        )}
       </div>
     </section>
   )

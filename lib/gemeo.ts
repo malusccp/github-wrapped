@@ -72,10 +72,6 @@ async function montar(gemeo: GitHubUser, minhas: ReturnType<typeof topLinguagens
     .sort((a, b) => b.peso - a.peso)
     .map((x) => x.nome)
 
-  // Dica: a linguagem mais usada pelo outro eu que você nunca usou.
-  const usadas = new Set(minhas.map((m) => m.nome))
-  const d = deles.find((x) => !usadas.has(x.nome))
-
   return {
     local: gemeo.location?.trim() || null,
     entrouEm: gemeo.created_at,
@@ -84,6 +80,5 @@ async function montar(gemeo: GitHubUser, minhas: ReturnType<typeof topLinguagens
     estrelas: totalEstrelas(reposDele),
     comum,
     emComum,
-    dica: d ? { nome: d.nome, percentual: d.percentual } : null,
   }
 }
