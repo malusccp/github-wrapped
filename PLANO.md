@@ -1,0 +1,178 @@
+# PLANO — GitHub Wrapped (Next.js 16 + Supabase)
+
+Plano de implementação da atividade de Programação para Internet II (IFPI).
+Cada etapa termina com: rodar (`npm run dev`), testar no navegador, `npm run build` sem erro e **um commit**.
+Ao fim de cada etapa, preencher o campo **O que aprendi** com poucas linhas.
+
+Versão instalada: Next.js 16.5.1, React 19.3, Tailwind 4, `cacheComponents: true` e `partialPrefetching: true` no `next.config.ts`.
+A documentação usada como referência é a que vem no próprio pacote: `node_modules/next/dist/docs/`.
+
+---
+
+## Etapa 0 — Base do projeto e banco
+
+- [x] `create-next-app --yes` e repositório Git próprio na pasta `github-wrapped`.
+- [x] Criar projeto no Supabase e rodar `supabase/schema.sql` no SQL Editor.
+- [x] Rodar também o bloco de `grant` do fim do `schema.sql` (projetos novos do Supabase não liberam as tabelas para a chave secreta).
+- [x] Gerar um token pessoal do GitHub (fine-grained, só leitura pública, sem escopos).
+- [x] `.env.local` com `GITHUB_TOKEN`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (nenhum com `NEXT_PUBLIC_`).
+- [x] `npm i @supabase/supabase-js server-only`.
+
+Problemas encontrados:
+- A `SUPABASE_URL` foi copiada com `/rest/v1/` no fim → erro "Invalid path specified in request URL". O `lib/supabase.ts` agora remove esse sufixo.
+- "permission denied for table wrapped" → faltavam os `grant` para o papel `service_role`.
+
+**O que aprendi:**
+
+---
+
+## Etapa 1 — Busca de Dados (recurso 7) e Server Components (recurso 6)
+
+Começo pela camada de dados porque todas as telas dependem dela.
+
+- `lib/github.ts` — `getUser`, `getRepos`, `getEvents`. Usa `fetch` com `Authorization: Bearer ${process.env.GITHUB_TOKEN}`.
+  - 404 → retorna `null` (a página chama `notFound()`).
+  - 403/429 → lança `Error` ("limite da API do GitHub") que vai até o `error.tsx`.
+- `lib/metrics.ts` — funções puras: total de estrelas, top 5 linguagens, repo destaque, dia da semana e faixa de horário com mais eventos, resumo.
+- `lib/supabase.ts` — cliente do servidor com a chave secreta, sem cookies (`persistSession: false`).
+- `lib/wrapped.ts` — `getWrapped(usuario)`, `saveWrapped(...)`, `getReactionCounts(id)`, `getRanking()`.
+- Todos os arquivos de `lib/` importam `server-only`, então o build quebra se algum Client Component tentar importá-los: é a garantia de que o token não chega ao navegador.
+- `'use client'` só em: formulário da Home, player e reações.
+
+Teste: página temporária `/teste?u=usuario` mostrando o JSON das métricas e o status do Supabase.
+
+Feito:
+- [x] `lib/types.ts` (tipos, sem `server-only`, pode ser importado por Client Components)
+- [x] `lib/github.ts`, `lib/metrics.ts`, `lib/supabase.ts`, `lib/wrapped.ts`
+- [x] `app/teste/page.tsx` (temporária, apagar na Etapa 2)
+- Decisão: o 404 do GitHub devolve `null` em vez de lançar erro. A doc do `'use cache'` avisa que erros lançados dentro de função cacheada perdem as propriedades (`status`, classe), então para falha esperada é melhor devolver um valor.
+- Decisão: dia e hora do Ritmo calculados no fuso `America/Sao_Paulo` (a API devolve UTC).
+
+**O que aprendi:**
+
+---
+
+## Etapa 2 — Roteamento (recurso 1) e Layouts (recurso 2)
+
+Estrutura de pastas:
+
+```text
+app/
+├── layout.tsx                       raiz: metadata + next/font (Geist)
+├── (site)/                          route group: não aparece na URL
+│   ├── page.tsx                     /
+│   ├── ranking/page.tsx             /ranking
+│   └── [usuario]/
+│       ├── layout.tsx               recebe {children} e o slot {modal}
+│       ├── page.tsx                 /[usuario]  (capa)
+│       ├── not-found.tsx
+│       ├── compartilhar/page.tsx    página completa (acesso direto / F5)
+│       ├── @modal/
+│       │   ├── default.tsx          retorna null quando não há modal
+│       │   └── (.)compartilhar/page.tsx   mesma rota, aberta como modal
+│       └── [tela]/
+│           ├── layout.tsx           player + barra de progresso (não remonta)
+│           ├── loading.tsx
+│           ├── error.tsx
+│           └── page.tsx             /[usuario]/[tela]
+└── api/wrapped/[usuario]/
+    ├── route.ts                     GET
+    └── view/route.ts                POST
+```
+
+- Telas: `numeros`, `linguagens`, `destaque`, `ritmo`, `resumo` (lista em `lib/telas.ts`, usada pelo player e pelo `generateStaticParams` do `[tela]`).
+- `compartilhar` é um segmento estático, então tem prioridade sobre `[tela]`.
+- `(.)compartilhar` usa `(.)` porque `@modal` é slot, não segmento: o modal está "no mesmo nível" de `compartilhar`.
+- Layout do player fica em `[tela]/layout.tsx`: ao trocar de tela só o `page.tsx` muda e a barra de progresso continua montada.
+- Atenção (Cache Components): `params` é dado de requisição. Ler `params` dentro de `<Suspense>` ou em componentes com `'use cache'` recebendo o valor como argumento.
+
+**O que aprendi:**
+
+---
+
+## Etapa 3 — Navegação (recurso 3): player de stories
+
+- `components/Player.tsx` (`'use client'`): barra de progresso com um segmento por tela, `usePathname` para saber a tela atual.
+- Avanço automático a cada 6 s com `useRouter().push(...)`; setas ← → do teclado; clique na metade esquerda/direita volta/avança.
+- `<Link>` para "Começar" na capa e entre telas (com `prefetch`).
+- `router.prefetch` da próxima tela para a troca ser instantânea.
+
+**O que aprendi:**
+
+---
+
+## Etapa 4 — Server Actions (recurso 9)
+
+`lib/actions.ts` (`'use server'`):
+
+- `gerarWrapped(prevState, formData)`: valida o usuário (regex do GitHub: 1–39 caracteres, letras, números e hífen), busca no GitHub, calcula métricas, faz `upsert` em `wrapped` (`username`+`year`), chama `updateTag('wrapped-' + usuario)` e `updateTag('ranking')`, e faz `redirect('/' + usuario)`.
+- `atualizarWrapped(usuario)`: igual, mas chamado pelo botão "Atualizar" (`updateTag` também nas tags do GitHub).
+- `reagir(prevState, formData)`: valida `kind` ∈ {fogo, palmas, uau}, insere em `reactions`, `updateTag('wrapped-' + usuario)`.
+- Client: `components/FormGerar.tsx` e `components/Reacoes.tsx` com `useActionState` (`isPending` desabilita o botão e mostra "Gerando…").
+
+**O que aprendi:**
+
+---
+
+## Etapa 5 — Cache (recurso 8)
+
+- `lib/github.ts`: `'use cache'` + `cacheLife('hours')` + `cacheTag('github-' + usuario)`.
+- `getWrapped`: `'use cache'` + `cacheLife('days')` + `cacheTag('wrapped-' + usuario)`.
+- `getRanking`: `'use cache'` + `cacheLife('minutes')` + `cacheTag('ranking')`.
+- Dentro de `'use cache'` não se lê `cookies()`/`headers()`: por isso o cliente do Supabase é o sem cookies.
+- Erros (404/403) não devem ser cacheados: a função lança e o Next não guarda o resultado.
+
+**O que aprendi:**
+
+---
+
+## Etapa 6 — Loading e Streaming (recurso 4)
+
+- `[tela]/loading.tsx`: esqueleto do card enquanto a tela carrega.
+- Home: dois `<Suspense>` independentes — "Mais vistos" e "Gerados recentemente" — cada um com seu fallback.
+- Ranking: dois `<Suspense>` — "Mais vistos" e "Mais reagidos".
+
+**O que aprendi:**
+
+---
+
+## Etapa 7 — Tratamento de Erros (recurso 5)
+
+- `[usuario]/not-found.tsx`: "Usuário não encontrado" com link para a Home. Chamado via `notFound()` quando o GitHub devolve 404 ou o Wrapped não existe.
+- `[tela]/error.tsx` (`'use client'`): mostra a mensagem, botão "Tentar de novo" usando `unstable_retry`/`reset` (conferir a API na doc da versão).
+- Tela inválida (`/fulano/xyz`) → `notFound()`.
+
+**O que aprendi:**
+
+---
+
+## Etapa 8 — API Routes (recurso 10)
+
+- `GET /api/wrapped/[usuario]` → JSON salvo; `404` com `{ error }` se não existir.
+- `POST /api/wrapped/[usuario]/view` → chama a função `increment_views` (RPC) e `revalidateTag('ranking', 'max')` (`updateTag` não funciona em Route Handler).
+- O player chama o POST uma vez ao abrir a primeira tela.
+
+**O que aprendi:**
+
+---
+
+## Etapa 9 — Telas, reações, ranking e acabamento
+
+- As 5 telas com visual de stories (gradientes, números grandes, Tailwind).
+- Tela Ritmo com o aviso: "baseado nos últimos 30 dias de atividade pública (até 300 eventos)".
+- Resumo com contagem de reações e botão "Compartilhar" (abre o modal).
+- `/ranking` com mais vistos e mais reagidos.
+- Bônus fácil: `next/image` com `avatars.githubusercontent.com` em `remotePatterns`.
+
+**O que aprendi:**
+
+---
+
+## Etapa 10 — Deploy e entrega
+
+- Repositório público no GitHub.
+- Vercel (Hobby): importar repo, cadastrar `GITHUB_TOKEN`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`.
+- README: como rodar, variáveis de ambiente, tabela requisito → arquivo(s).
+- Vídeo: avaliação crítica do Next.js (roteiro no enunciado).
+
+**O que aprendi:**
