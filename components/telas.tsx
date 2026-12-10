@@ -1,8 +1,12 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
+import { getReactionCounts } from '@/lib/wrapped'
 import type { ChavePersona, WrappedRow } from '@/lib/types'
+import { Reacoes } from './Reacoes'
 
 // As 5 telas da retrospectiva. São Server Components: só recebem os dados
-// já salvos no banco e devolvem HTML. Nenhum JavaScript vai para o navegador.
+// já salvos no banco e devolvem HTML. A única parte interativa é o formulário
+// de reações do Resumo (Reacoes, Client Component).
 
 const fmt = new Intl.NumberFormat('pt-BR')
 
@@ -269,7 +273,9 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
           <Item nome="Persona" valor={persona.titulo} />
         </div>
       </dl>
-      {/* Reações entram aqui na Etapa 4 */}
+      <Suspense fallback={<div className="h-16" />}>
+        <ReacoesDoResumo wrapped={wrapped} />
+      </Suspense>
       <Link
         href={`/${wrapped.username}/compartilhar`}
         className="self-start rounded-full bg-white px-6 py-2 font-bold text-purple-800 hover:scale-105"
@@ -278,6 +284,12 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
       </Link>
     </Card>
   )
+}
+
+// Busca a contagem de reações no servidor e entrega para o formulário (cliente).
+async function ReacoesDoResumo({ wrapped }: { wrapped: WrappedRow }) {
+  const contagem = await getReactionCounts(wrapped.id)
+  return <Reacoes wrappedId={wrapped.id} usuario={wrapped.username} contagem={contagem} />
 }
 
 function Item({ nome, valor }: { nome: string; valor: string }) {

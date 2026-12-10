@@ -145,6 +145,20 @@ Problemas encontrados:
 - `reagir(prevState, formData)`: valida `kind` ∈ {fogo, palmas, uau}, insere em `reactions`, `updateTag('wrapped-' + usuario)`.
 - Client: `components/FormGerar.tsx` e `components/Reacoes.tsx` com `useActionState` (`isPending` desabilita o botão e mostra "Gerando…").
 
+Feito:
+- [x] `lib/actions.ts` com `gerarWrapped`, `atualizarWrapped` e `reagir`. Todas validam a entrada (usuário pela regra do GitHub, `wrappedId` como UUID, tipo de reação na lista) e chamam `updateTag` depois de salvar.
+- [x] `gerarWrapped`: se o Wrapped do ano já existe, só redireciona (poupa a API do GitHub). Senão busca, calcula, salva e redireciona com `redirect()`. Aceita `@usuario` e link `github.com/usuario`.
+- [x] `atualizarWrapped`: botão "↻ Atualizar dados" na capa. Busca tudo de novo e regrava; recusa se foi atualizado há menos de 1 minuto.
+- [x] `reagir`: botões 🔥 👏 😮 no Resumo com a contagem. Depois do `updateTag`, o Next manda o Resumo renderizado de novo com o número novo.
+- [x] Client Components: `components/Formularios.tsx` (`FormGerar` e `BotaoAtualizar`) e `components/Reacoes.tsx`, todos com `useActionState` e estado pendente ("Gerando…", "Buscando no GitHub…", "Enviando…").
+- [x] Página `/teste` apagada: a Home gera os Wrappeds agora.
+- Testado: usuário inválido, usuário inexistente, usuário novo (gaearon) gerado e redirecionado, Atualizar recusando antes de 1 minuto, 3 reações salvas com a contagem atualizando, `npm run build`.
+
+Problemas encontrados:
+- `redirect()` funciona lançando um erro especial. Se ficar dentro de um `try/catch`, o `catch` engole o redirecionamento. Por isso ele fica depois do `try`.
+- No React 19, depois que uma action termina o formulário é limpo. Em caso de erro a pessoa perdia o que digitou. Solução: a action devolve o `valor` digitado e o campo usa `defaultValue={estado.valor}`.
+- Ainda não há `'use cache'` (Etapa 5): o `updateTag` já é chamado com as tags certas, e mesmo sem cache ele faz o Next renderizar a rota de novo.
+
 **O que aprendi:**
 
 ---

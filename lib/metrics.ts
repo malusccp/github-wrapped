@@ -94,7 +94,7 @@ export function ritmo(eventos: GitHubEvent[]) {
   return { totalEventos: eventos.length, porDia, porFaixa, diaMaisAtivo, faixaMaisAtiva, desde }
 }
 
-function anoEm(iso: string | Date): number {
+export function anoEm(iso: string | Date): number {
   return Number(new Intl.DateTimeFormat('en-US', { timeZone: FUSO, year: 'numeric' }).format(new Date(iso)))
 }
 
