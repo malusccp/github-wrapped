@@ -1,4 +1,12 @@
-import type { Faixa, GitHubEvent, GitHubRepo, GitHubUser, WrappedData } from './types'
+import type {
+  ChavePersona,
+  Faixa,
+  GitHubEvent,
+  GitHubRepo,
+  GitHubUser,
+  RepoResumo,
+  WrappedData,
+} from './types'
 
 // Funções puras: recebem os dados do GitHub e devolvem as métricas.
 // Não fazem rede nem banco, então são fáceis de testar.
@@ -86,6 +94,99 @@ export function ritmo(eventos: GitHubEvent[]) {
   return { totalEventos: eventos.length, porDia, porFaixa, diaMaisAtivo, faixaMaisAtiva, desde }
 }
 
+function anoEm(iso: string | Date): number {
+  return Number(new Intl.DateTimeFormat('en-US', { timeZone: FUSO, year: 'numeric' }).format(new Date(iso)))
+}
+
+function resumoRepo(r: GitHubRepo): RepoResumo {
+  return {
+    nome: r.name,
+    descricao: r.description,
+    url: r.html_url,
+    linguagem: r.language,
+    criadoEm: r.created_at,
+  }
+}
+
+// Repositórios próprios (sem forks) criados no ano.
+export function novidades(repos: GitHubRepo[], ano: number) {
+  const doAno = repos
+    .filter((r) => !r.fork && anoEm(r.created_at) === ano)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+
+  return {
+    ano,
+    criados: doAno.length,
+    primeiro: doAno.length ? resumoRepo(doAno[0]) : null,
+    recentes: doAno.slice(-3).reverse().map(resumoRepo),
+  }
+}
+
+// Cada tipo de evento da API conta ponto para uma persona.
+const CATEGORIA_DO_EVENTO: Record<string, ChavePersona> = {
+  PushEvent: 'commits',
+  PullRequestEvent: 'pullRequests',
+  PullRequestReviewEvent: 'pullRequests',
+  PullRequestReviewCommentEvent: 'pullRequests',
+  IssuesEvent: 'issues',
+  IssueCommentEvent: 'issues',
+  WatchEvent: 'estrelas',
+  ForkEvent: 'estrelas',
+  CreateEvent: 'projetos',
+  ReleaseEvent: 'projetos',
+  PublicEvent: 'projetos',
+}
+
+export const PERSONAS: Record<ChavePersona, { titulo: string; descricao: string }> = {
+  commits: {
+    titulo: 'Máquina de commits',
+    descricao: 'Você vive dando push. O código sai daqui direto para o repositório.',
+  },
+  pullRequests: {
+    titulo: 'Mestre dos pull requests',
+    descricao: 'Abre, revisa e comenta PRs: é quem faz o código andar em equipe.',
+  },
+  issues: {
+    titulo: 'Caça-bugs',
+    descricao: 'Abre issues, comenta e ajuda a achar o que está quebrado.',
+  },
+  estrelas: {
+    titulo: 'Curadoria de estrelas',
+    descricao: 'Sempre descobrindo projetos novos, dando estrela e fazendo fork.',
+  },
+  projetos: {
+    titulo: 'Fábrica de projetos',
+    descricao: 'Cria repositórios, branches e releases sem parar.',
+  },
+}
+
+export function persona(eventos: GitHubEvent[]) {
+  const porCategoria: Record<ChavePersona, number> = {
+    commits: 0,
+    pullRequests: 0,
+    issues: 0,
+    estrelas: 0,
+    projetos: 0,
+  }
+  for (const e of eventos) {
+    const cat = CATEGORIA_DO_EVENTO[e.type]
+    if (cat) porCategoria[cat]++
+  }
+
+  const chaves = Object.keys(porCategoria) as ChavePersona[]
+  const vencedora = chaves.reduce((a, b) => (porCategoria[b] > porCategoria[a] ? b : a))
+  const chave = porCategoria[vencedora] > 0 ? vencedora : null
+
+  const { titulo, descricao } = chave
+    ? PERSONAS[chave]
+    : {
+        titulo: 'Modo hibernação',
+        descricao: 'Nenhuma atividade pública nos últimos 30 dias. Recarregando para o próximo ano?',
+      }
+
+  return { chave, titulo, descricao, porCategoria, totalEventos: eventos.length }
+}
+
 // Junta tudo no objeto que vai para a coluna `data` do banco.
 export function calcularWrapped(
   user: GitHubUser,
@@ -94,6 +195,8 @@ export function calcularWrapped(
   agora: Date,
 ): WrappedData {
   return {
+    novidades: novidades(repos, anoEm(agora)),
+    persona: persona(eventos),
     perfil: {
       login: user.login,
       nome: user.name ?? user.login,

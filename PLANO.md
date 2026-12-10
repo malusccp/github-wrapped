@@ -80,7 +80,11 @@ app/
     └── view/route.ts                POST
 ```
 
-- Telas: `numeros`, `linguagens`, `destaque`, `ritmo`, `resumo` (lista em `lib/telas.ts`, usada pelo player e pelo `generateStaticParams` do `[tela]`).
+- Telas: `novidades`, `numeros`, `linguagens`, `destaque`, `ritmo`, `persona`, `resumo` (lista em `lib/telas.ts`, usada pelo player e pela página `[tela]`).
+- Telas extras (além das 5 do enunciado):
+  - **Novidades do ano** (primeira tela): quantos repositórios próprios foram criados no ano, qual foi o primeiro e os 3 mais recentes. Usa o `created_at` dos repositórios, sem requisição extra.
+  - **Persona dev** (antes do Resumo): classifica a pessoa pelo tipo de evento mais frequente nos últimos 30 dias (Máquina de commits, Mestre dos pull requests, Caça-bugs, Curadoria de estrelas, Fábrica de projetos ou Modo hibernação).
+  - O Resumo também mostra "Novos no ano" e a persona.
 - `compartilhar` é um segmento estático, então tem prioridade sobre `[tela]`.
 - `(.)compartilhar` usa `(.)` porque `@modal` é slot, não segmento: o modal está "no mesmo nível" de `compartilhar`.
 - Layout do player fica em `[tela]/layout.tsx`: ao trocar de tela só o `page.tsx` muda e a barra de progresso continua montada.

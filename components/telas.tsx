@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { WrappedRow } from '@/lib/types'
+import type { ChavePersona, WrappedRow } from '@/lib/types'
 
 // As 5 telas da retrospectiva. São Server Components: só recebem os dados
 // já salvos no banco e devolvem HTML. Nenhum JavaScript vai para o navegador.
@@ -18,6 +18,109 @@ function Card({ cor, children }: { cor: string; children: React.ReactNode }) {
 
 function Rotulo({ children }: { children: React.ReactNode }) {
   return <p className="text-sm font-semibold uppercase tracking-[0.25em] text-white/70">{children}</p>
+}
+
+const fmtData = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'America/Sao_Paulo',
+})
+
+export function TelaNovidades({ wrapped }: { wrapped: WrappedRow }) {
+  const { novidades } = wrapped.data
+  return (
+    <Card cor="from-violet-600 via-fuchsia-600 to-pink-600">
+      <Rotulo>Novidades de {novidades.ano}</Rotulo>
+      {novidades.criados === 0 ? (
+        <h2 className="text-3xl font-black">
+          Nenhum repositório novo em {novidades.ano}. Foi o ano de cuidar dos que já existiam.
+        </h2>
+      ) : (
+        <>
+          <div>
+            <p className="text-7xl font-black tabular-nums">{novidades.criados}</p>
+            <p className="text-xl text-white/80">
+              {novidades.criados === 1 ? 'repositório novo' : 'repositórios novos'} em {novidades.ano}
+            </p>
+          </div>
+          {novidades.primeiro && (
+            <p className="text-lg">
+              O primeiro foi <b className="text-yellow-300">{novidades.primeiro.nome}</b>, em{' '}
+              {fmtData.format(new Date(novidades.primeiro.criadoEm))}.
+            </p>
+          )}
+          {novidades.recentes.length > 0 && (
+            <div>
+              <p className="mb-2 text-sm uppercase tracking-widest text-white/60">Mais recentes</p>
+              <ul className="flex flex-col gap-2">
+                {novidades.recentes.map((r) => (
+                  <li key={r.nome}>
+                    <a
+                      href={r.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex justify-between gap-3 rounded-xl bg-white/15 px-4 py-2 hover:bg-white/25"
+                    >
+                      <span className="truncate font-semibold">{r.nome}</span>
+                      <span className="shrink-0 text-white/70">{r.linguagem ?? '—'}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+      <p className="text-sm text-white/60">Repositórios próprios criados no ano (forks não contam).</p>
+    </Card>
+  )
+}
+
+const NOMES_CATEGORIA: Record<ChavePersona, string> = {
+  commits: 'Pushes',
+  pullRequests: 'Pull requests',
+  issues: 'Issues',
+  estrelas: 'Estrelas e forks',
+  projetos: 'Criações',
+}
+
+export function TelaPersona({ wrapped }: { wrapped: WrappedRow }) {
+  const { persona } = wrapped.data
+  const categorias = (Object.keys(persona.porCategoria) as ChavePersona[]).sort(
+    (a, b) => persona.porCategoria[b] - persona.porCategoria[a],
+  )
+  const max = Math.max(1, ...Object.values(persona.porCategoria))
+  return (
+    <Card cor="from-lime-500 via-emerald-600 to-cyan-700">
+      <Rotulo>Sua persona dev</Rotulo>
+      <div>
+        <p className="text-lg text-white/80">Você é…</p>
+        <h2 className="text-5xl font-black leading-tight">{persona.titulo}</h2>
+      </div>
+      <p className="text-lg text-white/90">{persona.descricao}</p>
+      {persona.chave && (
+        <ul className="flex flex-col gap-2">
+          {categorias.map((c) => (
+            <li key={c} className={c === persona.chave ? 'font-bold' : 'text-white/80'}>
+              <div className="flex justify-between text-sm">
+                <span>{NOMES_CATEGORIA[c]}</span>
+                <span className="tabular-nums">{persona.porCategoria[c]}</span>
+              </div>
+              <div className="mt-1 h-2 rounded-full bg-white/20">
+                <div
+                  className="h-full rounded-full bg-white"
+                  style={{ width: `${(persona.porCategoria[c] / max) * 100}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-sm text-white/60">
+        Pelo tipo de atividade pública dos últimos 30 dias ({persona.totalEventos} eventos).
+      </p>
+    </Card>
+  )
 }
 
 export function TelaNumeros({ wrapped }: { wrapped: WrappedRow }) {
@@ -143,7 +246,7 @@ export function TelaRitmo({ wrapped }: { wrapped: WrappedRow }) {
 }
 
 export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
-  const { perfil, numeros, linguagens, destaque, ritmo } = wrapped.data
+  const { perfil, numeros, linguagens, destaque, ritmo, novidades, persona } = wrapped.data
   return (
     <Card cor="from-rose-600 via-fuchsia-700 to-indigo-800">
       <Rotulo>Resumo {wrapped.year}</Rotulo>
@@ -160,8 +263,10 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
         <Item nome="Estrelas" valor={fmt.format(numeros.estrelas)} />
         <Item nome="Top linguagem" valor={linguagens[0]?.nome ?? '—'} />
         <Item nome="Dia favorito" valor={ritmo.diaMaisAtivo ?? '—'} />
+        <Item nome={`Novos em ${novidades.ano}`} valor={fmt.format(novidades.criados)} />
+        <Item nome="Destaque" valor={destaque?.nome ?? '—'} />
         <div className="col-span-2">
-          <Item nome="Destaque" valor={destaque?.nome ?? '—'} />
+          <Item nome="Persona" valor={persona.titulo} />
         </div>
       </dl>
       {/* Reações entram aqui na Etapa 4 */}

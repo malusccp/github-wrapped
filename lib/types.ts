@@ -21,6 +21,7 @@ export type GitHubRepo = {
   language: string | null
   stargazers_count: number
   fork: boolean
+  created_at: string
 }
 
 export type GitHubEvent = {
@@ -34,7 +35,30 @@ export type Linguagem = { nome: string; repos: number; percentual: number }
 
 export type Faixa = 'Madrugada' | 'Manhã' | 'Tarde' | 'Noite'
 
+export type RepoResumo = {
+  nome: string
+  descricao: string | null
+  url: string
+  linguagem: string | null
+  criadoEm: string
+}
+
+export type ChavePersona = 'commits' | 'pullRequests' | 'issues' | 'estrelas' | 'projetos'
+
 export type WrappedData = {
+  novidades: {
+    ano: number
+    criados: number
+    primeiro: RepoResumo | null // primeiro repositório criado no ano
+    recentes: RepoResumo[] // até 3, do mais novo para o mais antigo
+  }
+  persona: {
+    chave: ChavePersona | null // null = sem atividade nos últimos 30 dias
+    titulo: string
+    descricao: string
+    porCategoria: Record<ChavePersona, number>
+    totalEventos: number
+  }
   perfil: {
     login: string
     nome: string

@@ -3,9 +3,19 @@ import { notFound } from 'next/navigation'
 import { getWrapped } from '@/lib/wrapped'
 import { telaValida, type SlugTela } from '@/lib/telas'
 import type { WrappedRow } from '@/lib/types'
-import { TelaDestaque, TelaLinguagens, TelaNumeros, TelaResumo, TelaRitmo } from '@/components/telas'
+import {
+  TelaDestaque,
+  TelaLinguagens,
+  TelaNovidades,
+  TelaNumeros,
+  TelaPersona,
+  TelaResumo,
+  TelaRitmo,
+} from '@/components/telas'
 
 const COMPONENTES: Record<SlugTela, (p: { wrapped: WrappedRow }) => React.ReactNode> = {
+  novidades: TelaNovidades,
+  persona: TelaPersona,
   numeros: TelaNumeros,
   linguagens: TelaLinguagens,
   destaque: TelaDestaque,

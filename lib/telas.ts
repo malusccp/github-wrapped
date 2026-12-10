@@ -3,10 +3,12 @@
 // Sem 'server-only': o player (Client Component) também importa.
 
 export const TELAS = [
+  { slug: 'novidades', titulo: 'Novidades do ano' },
   { slug: 'numeros', titulo: 'Números do ano' },
   { slug: 'linguagens', titulo: 'Linguagens' },
   { slug: 'destaque', titulo: 'Repositório destaque' },
   { slug: 'ritmo', titulo: 'Ritmo' },
+  { slug: 'persona', titulo: 'Persona dev' },
   { slug: 'resumo', titulo: 'Resumo' },
 ] as const
 

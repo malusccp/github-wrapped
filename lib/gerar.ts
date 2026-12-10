@@ -16,5 +16,5 @@ export async function gerarESalvar(usuario: string): Promise<WrappedRow | null> 
   const agora = new Date()
   const dados = calcularWrapped(user, repos, eventos, agora)
 
-  return saveWrapped(user.login, agora.getFullYear(), dados)
+  return saveWrapped(user.login, dados.novidades.ano, dados)
 }

@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getWrapped } from '@/lib/wrapped'
+import { TELAS } from '@/lib/telas'
 
 // Capa: /[usuario]. Rota dinâmica.
 // params é dado da requisição: com Cache Components, quem lê precisa ficar
@@ -39,7 +40,7 @@ async function Capa({ params }: Pick<PageProps<'/[usuario]'>, 'params'>) {
         <p className="text-white/70">@{perfil.login}</p>
       </div>
       <Link
-        href={`/${wrapped.username}/numeros`}
+        href={`/${wrapped.username}/${TELAS[0].slug}`}
         className="rounded-full bg-white px-8 py-3 font-bold text-purple-800 transition hover:scale-105"
       >
         Começar
