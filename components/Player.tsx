@@ -1,14 +1,14 @@
 'use client'
 
-import { Suspense, useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import Link from 'next/link'
+import { assinarSom, desligarSom, ligarSom, playerAberto, somLigado } from '@/lib/som'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   DURACAO_TELA_MS,
   EVENTO_DURACAO,
   EVENTO_FIM,
   EVENTO_PAUSA,
-  EVENTO_SOM,
   TELAS,
   indiceDaTela,
 } from '@/lib/telas'
@@ -110,7 +110,12 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
   const [duracaoDaTela, setDuracaoDaTela] = useState<{ tela: number; ms: number } | null>(null)
   const temVideo = duracaoDaTela?.tela === atual
   const duracao = temVideo && duracaoDaTela ? duracaoDaTela.ms : DURACAO_TELA_MS
-  const [mudo, setMudo] = useState(true)
+  // Som do site (música de fundo e voz dos vídeos): um botão só.
+  const ligado = useSyncExternalStore(assinarSom, somLigado, () => false)
+  useEffect(() => {
+    playerAberto(true)
+    return () => playerAberto(false)
+  }, [])
 
   // A tela é descoberta pela URL no momento do aviso (e não pelo `atual`),
   // porque o vídeo pode carregar antes de o player atualizar o estado.
@@ -118,7 +123,6 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
     function aoReceber(e: Event) {
       const tela = indiceDaTela(window.location.pathname.split('/')[2] ?? '')
       setDuracaoDaTela({ tela, ms: (e as CustomEvent<number>).detail })
-      setMudo(true) // todo vídeo começa mudo
     }
     window.addEventListener(EVENTO_DURACAO, aoReceber)
     return () => window.removeEventListener(EVENTO_DURACAO, aoReceber)
@@ -147,11 +151,6 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
     return () => window.removeEventListener(EVENTO_FIM, aoTerminar)
   }, [atual, irPara])
 
-  function alternarSom() {
-    const novo = !mudo
-    setMudo(novo)
-    window.dispatchEvent(new CustomEvent(EVENTO_SOM, { detail: novo }))
-  }
 
   // Prefetch da próxima tela: quando o tempo acabar, ela já está carregada.
   useEffect(() => {
@@ -235,16 +234,15 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
           onFim={ultima || temVideo ? undefined : () => irPara(atual + 1)}
         />
       </div>
-      {temVideo && (
-        <button
-          type="button"
-          onClick={alternarSom}
-          aria-label={mudo ? 'Ligar o som' : 'Desligar o som'}
-          className="w-[6cqw] opacity-80 hover:opacity-100"
-        >
-          {mudo ? <IconeSomDesligado /> : <IconeSomLigado />}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => (ligado ? desligarSom() : ligarSom())}
+        aria-label={ligado ? 'Desligar o som' : 'Ligar o som'}
+        aria-pressed={ligado}
+        className="w-[6cqw] opacity-80 hover:opacity-100"
+      >
+        {ligado ? <IconeSomLigado /> : <IconeSomDesligado />}
+      </button>
       <button
         type="button"
         onClick={() => setPausadoPeloUsuario((p) => !p)}

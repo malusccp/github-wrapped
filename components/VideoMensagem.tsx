@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { EVENTO_DURACAO, EVENTO_FIM, EVENTO_PAUSA, EVENTO_SOM } from '@/lib/telas'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { EVENTO_DURACAO, EVENTO_FIM, EVENTO_PAUSA } from '@/lib/telas'
+import { abafarMusica, assinarSom, somLigado } from '@/lib/som'
 import { Contador } from './Contador'
 
 // Tela "mensagem" com vídeo, em três partes:
@@ -10,7 +11,8 @@ import { Contador } from './Contador'
 //   3. final: "JavaScript foi 88% dos seus repositórios", com 100 quadradinhos
 // Só depois do final a tela avisa o player para avançar (EVENTO_FIM), então o
 // vídeo nunca é cortado. O tempo só corre com o player despausado.
-// O botão de som fica no player (ao lado do pause) e chega aqui por evento.
+// O som segue o botão do player (lib/som.ts): ligado, o vídeo toca com voz e
+// a música de fundo some enquanto ele passa.
 
 const INTRO_MS = 2800
 const FINAL_MS = 4000
@@ -34,11 +36,22 @@ export function VideoMensagem({
   const faseRef = useRef<Fase>('intro')
   const pausado = useRef(false)
 
+  const ligado = useSyncExternalStore(assinarSom, somLigado, () => false)
+
   function mudarFase(f: Fase) {
     faseRef.current = f
     setFase(f)
+    abafarMusica(f === 'video')
     if (f === 'video') video.current?.play().catch(() => {})
   }
+
+  // O vídeo acompanha o botão de som do player.
+  useEffect(() => {
+    if (video.current) video.current.muted = !ligado
+  }, [ligado])
+
+  // Saindo da tela no meio do vídeo, a música volta.
+  useEffect(() => () => abafarMusica(false), [])
 
   // Relógio que só anda com o player despausado: controla o fim da intro e
   // o fim da parte final.
@@ -69,16 +82,8 @@ export function VideoMensagem({
       if (pausado.current) v.pause()
       else v.play().catch(() => {})
     }
-    function aoMudarSom(e: Event) {
-      const v = video.current
-      if (v) v.muted = (e as CustomEvent<boolean>).detail
-    }
     window.addEventListener(EVENTO_PAUSA, aoPausar)
-    window.addEventListener(EVENTO_SOM, aoMudarSom)
-    return () => {
-      window.removeEventListener(EVENTO_PAUSA, aoPausar)
-      window.removeEventListener(EVENTO_SOM, aoMudarSom)
-    }
+    return () => window.removeEventListener(EVENTO_PAUSA, aoPausar)
   }, [])
 
   // Se o vídeo já carregou antes de o React ligar o onLoadedMetadata

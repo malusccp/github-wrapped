@@ -1,10 +1,10 @@
 import { Suspense } from 'react'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getWrapped } from '@/lib/wrapped'
 import { TELAS } from '@/lib/telas'
 import { BotaoAtualizar } from '@/components/Formularios'
 import { em } from '@/components/cartaz'
+import { BotaoAbrir } from '@/components/BotaoAbrir'
 
 // Capa: /[usuario]. Rota dinâmica.
 // params é dado da requisição: com Cache Components, quem lê precisa ficar
@@ -57,13 +57,13 @@ async function Capa({ params }: Pick<PageProps<'/[usuario]'>, 'params'>) {
       <p className="relative font-mono text-[3.6cqw] opacity-70">@{perfil.login}</p>
 
       <div className="relative mt-auto flex w-full flex-col items-center gap-[3cqw]">
-        <Link
+        <BotaoAbrir
           href={`/${wrapped.username}/${TELAS[0].slug}`}
           className="animate-entrar w-full rounded-full bg-limao py-[4cqw] font-titulo text-[6cqw] font-extrabold text-tinta transition hover:scale-[1.03] hover:bg-creme"
           style={em(800)}
         >
           Abrir o presente →
-        </Link>
+        </BotaoAbrir>
         <BotaoAtualizar usuario={wrapped.username} />
         <p className="font-mono text-[3cqw] opacity-60">
           dados de {new Date(wrapped.updated_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}

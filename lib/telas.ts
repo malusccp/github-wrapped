@@ -23,9 +23,7 @@ export const DURACAO_TELA_MS = 9000
 export const EVENTO_DURACAO = 'wrapped:duracao'
 export const EVENTO_PAUSA = 'wrapped:pausa'
 // - a tela com vídeo avisa quando terminou (o player só avança aí);
-// - o player liga ou desliga o som do vídeo (botão ao lado do pause).
 export const EVENTO_FIM = 'wrapped:fim'
-export const EVENTO_SOM = 'wrapped:som'
 
 export type SlugTela = (typeof TELAS)[number]['slug']
 
