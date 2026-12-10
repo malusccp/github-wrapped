@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import Link from 'next/link'
 import { useParams, usePathname, useRouter } from 'next/navigation'
-import { DURACAO_TELA_MS, TELAS, indiceDaTela } from '@/lib/telas'
+import { DURACAO_TELA_MS, EVENTO_DURACAO, EVENTO_PAUSA, TELAS, indiceDaTela } from '@/lib/telas'
 
 // Player de stories. Fica no layout de [tela], então NÃO remonta ao trocar
 // de tela: só o {children} (a tela) muda, e a barra continua viva.
@@ -96,6 +96,26 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
   const ultima = atual === TELAS.length - 1
   const pausado = pausadoPeloUsuario || segurando || modalAberto
 
+  // Uma tela com vídeo avisa a duração real; ela vale só para aquela tela.
+  const [duracaoDaTela, setDuracaoDaTela] = useState<{ tela: number; ms: number } | null>(null)
+  const duracao = duracaoDaTela?.tela === atual ? duracaoDaTela.ms : DURACAO_TELA_MS
+
+  // A tela é descoberta pela URL no momento do aviso (e não pelo `atual`),
+  // porque o vídeo pode carregar antes de o player atualizar o estado.
+  useEffect(() => {
+    function aoReceber(e: Event) {
+      const tela = indiceDaTela(window.location.pathname.split('/')[2] ?? '')
+      setDuracaoDaTela({ tela, ms: (e as CustomEvent<number>).detail })
+    }
+    window.addEventListener(EVENTO_DURACAO, aoReceber)
+    return () => window.removeEventListener(EVENTO_DURACAO, aoReceber)
+  }, [])
+
+  // Avisa a tela (o vídeo) quando o player pausa ou continua.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(EVENTO_PAUSA, { detail: pausado }))
+  }, [pausado])
+
   // Antes da primeira tela fica a capa; depois da última não há nada.
   const irPara = useCallback(
     (i: number) => {
@@ -180,7 +200,12 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
   return (
     <div className="flex items-center gap-2 text-[4cqw] mix-blend-difference text-white">
       <div className="flex-1">
-        <Barra atual={atual} pausado={pausado} onFim={ultima ? undefined : () => irPara(atual + 1)} />
+        <Barra
+          atual={atual}
+          pausado={pausado}
+          duracao={duracao}
+          onFim={ultima ? undefined : () => irPara(atual + 1)}
+        />
       </div>
       <button
         type="button"
@@ -201,10 +226,12 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
 function Barra({
   atual,
   pausado,
+  duracao = DURACAO_TELA_MS,
   onFim,
 }: {
   atual: number
   pausado: boolean
+  duracao?: number
   onFim?: () => void
 }) {
   return (
@@ -218,7 +245,7 @@ function Barra({
               key={atual}
               className="animate-encher h-full w-0 bg-white"
               style={{
-                animationDuration: `${DURACAO_TELA_MS}ms`,
+                animationDuration: `${duracao}ms`,
                 animationPlayState: pausado ? 'paused' : 'running',
               }}
               onAnimationEnd={onFim}

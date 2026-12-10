@@ -6,6 +6,7 @@ export const TELAS = [
   { slug: 'novidades', titulo: 'Novidades do ano' },
   { slug: 'numeros', titulo: 'Números do ano' },
   { slug: 'linguagens', titulo: 'Linguagens' },
+  { slug: 'mensagem', titulo: 'Mensagem da linguagem' },
   { slug: 'destaque', titulo: 'Repositório destaque' },
   { slug: 'ritmo', titulo: 'Ritmo' },
   { slug: 'persona', titulo: 'Persona dev' },
@@ -14,6 +15,13 @@ export const TELAS = [
 
 // Tempo de cada tela no avanço automático do player.
 export const DURACAO_TELA_MS = 7000
+
+// Eventos de janela entre o player e uma tela com vídeo (a tela não é filha
+// direta do player no React, então os dois conversam por eventos):
+// - a tela avisa a duração real do vídeo, e a barra passa a durar isso;
+// - o player avisa quando pausa ou continua, e o vídeo acompanha.
+export const EVENTO_DURACAO = 'wrapped:duracao'
+export const EVENTO_PAUSA = 'wrapped:pausa'
 
 export type SlugTela = (typeof TELAS)[number]['slug']
 

@@ -5,6 +5,7 @@ import type { WrappedRow } from '@/lib/types'
 import {
   TelaDestaque,
   TelaLinguagens,
+  TelaMensagem,
   TelaNovidades,
   TelaNumeros,
   TelaPersona,
@@ -17,6 +18,7 @@ const COMPONENTES: Record<SlugTela, (p: { wrapped: WrappedRow }) => React.ReactN
   persona: TelaPersona,
   numeros: TelaNumeros,
   linguagens: TelaLinguagens,
+  mensagem: TelaMensagem,
   destaque: TelaDestaque,
   ritmo: TelaRitmo,
   resumo: TelaResumo,

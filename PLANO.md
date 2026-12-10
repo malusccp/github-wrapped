@@ -270,6 +270,9 @@ Redesign "cartaz de dev" (em teste no branch `redesign-cartaz`; a versão anteri
 - [x] Home com o ano em quadradinhos e campo em estilo terminal; capa como "presente"; listas como ingressos.
 - Problema: o Turbopack continuou servindo um `@keyframes` antigo mesmo depois de reiniciar o `npm run dev`. Foi preciso apagar a pasta `.next` (cache em disco).
 - Problema: a animação mudava `opacity` e, com `fill-mode: both`, apagava a intensidade de cada quadradinho (vinda do `style`). A animação passou a mexer só em `transform`.
+- [x] Ajustes: Persona com animação de abrir o pacote de cartas (balança, rasga, desce) e carta com atributos; Ritmo com gráfico de barras por dia e faixas de horário em porcentagem; Resumo mais cheio (números maiores, top 3 linguagens, selos).
+- [x] Tela nova "mensagem": a 1ª linguagem do top 5 que tem vídeo manda uma mensagem (`lib/mensagens.ts`, vídeos em `public/videos`). Sem vídeo, a mensagem aparece como conversa. O vídeo começa mudo (regra dos navegadores) com botão para ligar o som.
+- Vídeo × barra do player: a tela não é filha do player no React, então os dois conversam por eventos de janela. O vídeo avisa a duração real (a barra passa a durar o vídeo) e o player avisa quando pausa (o vídeo pausa junto).
 
 **O que aprendi:**
 
