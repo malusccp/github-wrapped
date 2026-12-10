@@ -216,6 +216,18 @@ Problemas encontrados:
 - `[tela]/error.tsx` (`'use client'`): mostra a mensagem, botão "Tentar de novo" usando `unstable_retry`/`reset` (conferir a API na doc da versão).
 - Tela inválida (`/fulano/xyz`) → `notFound()`.
 
+Feito:
+- [x] `app/(site)/[usuario]/not-found.tsx`: "Wrapped não encontrado", com o formulário de gerar já preenchido com o usuário do endereço. Serve para usuário sem Wrapped e para tela inválida; como fica na pasta `[usuario]`, substitui também o player.
+- [x] `app/not-found.tsx`: 404 geral para endereços que não batem com nenhuma rota (ex.: `/a/b/c/d`).
+- [x] `app/(site)/[usuario]/error.tsx` (capa, telas e compartilhar) e `app/(site)/error.tsx` (Home e Ranking), os dois usando `components/ErroTela.tsx`, com "Tentar de novo" chamando `retry()`.
+- Testado: usuário inexistente → 404 com o campo preenchido e, ao gerar, a mensagem "não existe no GitHub"; tela inválida → 404 sem o player; `/a/b/c/d` → 404 geral (status HTTP 404); falha simulada (erro temporário no `getWrapped`) → tela de erro com o código; "Tentar de novo" carregou a capa depois de a falha sumir, sem recarregar a página; `npm run build`.
+
+Decisões / problemas:
+- **O nome da função mudou.** O plano falava em `unstable_retry`/`reset`. Na doc desta versão o `error.tsx` recebe `retry()`, que busca os dados do segmento de novo, e `reset()`, que só limpa o erro e renderiza de novo sem buscar. Para "Tentar de novo" o certo é `retry()`: com `reset()` a página tentaria mostrar os mesmos dados que falharam.
+- **O `not-found.tsx` não recebe `params`.** Para preencher o formulário com o usuário, um Client Component lê o endereço com `usePathname()`. O `FormGerar` ganhou a prop `inicial`.
+- **Em produção a mensagem do erro não chega ao navegador**, só um `digest` (código). Por isso a tela mostra um texto fixo e o código, que permite achar o erro nos logs do servidor. Os erros esperados (usuário não existe, limite da API) não passam pelo `error.tsx`: as Server Actions os devolvem como mensagem no formulário.
+- 404 do GitHub não chama `notFound()` na capa, porque a capa lê do banco, não do GitHub. Quem fala com o GitHub é a Server Action, que responde "não existe no GitHub" no formulário.
+
 **O que aprendi:**
 
 ---

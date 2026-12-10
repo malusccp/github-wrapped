@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
+import { usePathname } from 'next/navigation'
 import { atualizarWrapped, gerarWrapped, type EstadoForm } from '@/lib/actions'
 
 // Formulários que chamam Server Actions. São Client Components só para usar
@@ -9,7 +10,8 @@ import { atualizarWrapped, gerarWrapped, type EstadoForm } from '@/lib/actions'
 
 const INICIAL: EstadoForm = { erro: null, ok: null }
 
-export function FormGerar() {
+// `inicial`: valor que já vem no campo (usado na página 404 do usuário).
+export function FormGerar({ inicial }: { inicial?: string }) {
   const [estado, acao, pendente] = useActionState(gerarWrapped, INICIAL)
 
   return (
@@ -23,7 +25,7 @@ export function FormGerar() {
           name="usuario"
           required
           maxLength={100}
-          defaultValue={estado.valor}
+          defaultValue={estado.valor ?? inicial}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -44,6 +46,13 @@ export function FormGerar() {
       </p>
     </form>
   )
+}
+
+// O not-found.tsx não recebe params. O usuário digitado sai do endereço
+// (usePathname), para o formulário já vir preenchido.
+export function GerarDoEndereco() {
+  const usuario = decodeURIComponent(usePathname().split('/')[1] ?? '')
+  return <FormGerar inicial={usuario} />
 }
 
 export function BotaoAtualizar({ usuario }: { usuario: string }) {
