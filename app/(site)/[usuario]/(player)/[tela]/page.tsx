@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { getWrapped } from '@/lib/wrapped'
 import { telaValida, type SlugTela } from '@/lib/telas'
@@ -25,15 +24,8 @@ const COMPONENTES: Record<SlugTela, (p: { wrapped: WrappedRow }) => React.ReactN
 
 // /[usuario]/[tela] — dois segmentos dinâmicos.
 // Lê do banco (não do GitHub): as métricas já foram calculadas ao gerar.
-export default function TelaPage({ params }: PageProps<'/[usuario]/[tela]'>) {
-  return (
-    <Suspense fallback={<div className="flex-1 animate-pulse rounded-3xl bg-neutral-900" />}>
-      <Tela params={params} />
-    </Suspense>
-  )
-}
-
-async function Tela({ params }: Pick<PageProps<'/[usuario]/[tela]'>, 'params'>) {
+// Pode ler params direto: o loading.tsx desta pasta é o <Suspense> em volta.
+export default async function TelaPage({ params }: PageProps<'/[usuario]/[tela]'>) {
   const { usuario, tela } = await params
   if (!telaValida(tela)) notFound()
 

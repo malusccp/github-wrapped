@@ -193,6 +193,19 @@ Problemas encontrados / decisões:
 - Home: dois `<Suspense>` independentes — "Mais vistos" e "Gerados recentemente" — cada um com seu fallback.
 - Ranking: dois `<Suspense>` — "Mais vistos" e "Mais reagidos".
 
+Feito:
+- [x] `(player)/[tela]/loading.tsx`: esqueleto do card. O `page.tsx` das telas deixou de ter o próprio `<Suspense>` e lê `params` direto, porque o `loading.tsx` já é o `<Suspense>` em volta dele. O player (layout acima) não some durante o carregamento.
+- [x] Home: formulário + dois `<Suspense>` independentes ("Mais vistos" e "Gerados recentemente"), cada um com esqueleto de lista como fallback.
+- [x] `/ranking`: dois `<Suspense>` independentes ("👀 Mais vistos" e "🔥 Mais reagidos").
+- [x] `components/ListaWrappeds.tsx` (lista e esqueleto) e `getRecentes()` em `lib/wrapped.ts` (cache `'minutes'`, tag `ranking`).
+- Testado: Home e Ranking com as listas certas, `npm run build`.
+
+O que o build mostrou:
+- `/` e `/ranking` saíram **estáticas com revalidação** (`Revalidate 1m`, `Expire 1h`), que vêm do `cacheLife('minutes')` das listas. Como o cache dura mais que 5 minutos, o conteúdo das listas entra no HTML gerado no build e é regenerado em segundo plano (ISR). Em produção o fallback do `<Suspense>` quase não aparece; ele aparece quando o cache está vazio (por exemplo, no `npm run dev`).
+
+Problemas encontrados:
+- **"Mais vistos" da Home vinha vazio, mas o mesmo ranking com limite 10 vinha certo.** A causa era o `serverComponentsHmrCache` do modo dev: ele guarda respostas de `fetch` entre recargas de código. A URL do Supabase com `limit=5` tinha sido buscada na Etapa 1, quando o banco estava vazio, e continuava sendo reaproveitada. Reiniciar o `npm run dev` resolveu. Isso só existe em desenvolvimento.
+
 **O que aprendi:**
 
 ---

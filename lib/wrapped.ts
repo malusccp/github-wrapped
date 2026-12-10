@@ -103,6 +103,22 @@ export async function getMaisVistos(limite = 10): Promise<ItemRanking[]> {
   return data as ItemRanking[]
 }
 
+// Gerados ou atualizados por último (lista da Home).
+export async function getRecentes(limite = 6): Promise<ItemRanking[]> {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag('ranking')
+
+  const { data, error } = await supabase()
+    .from('wrapped')
+    .select('username, year, views')
+    .order('updated_at', { ascending: false })
+    .limit(limite)
+
+  if (error) throw new Error(`Erro ao ler os recentes: ${error.message}`)
+  return (data as Omit<ItemRanking, 'total_reactions'>[]).map((d) => ({ ...d, total_reactions: 0 }))
+}
+
 export async function getMaisReagidos(limite = 10): Promise<ItemRanking[]> {
   'use cache'
   cacheLife('minutes')
