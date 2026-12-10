@@ -58,6 +58,15 @@ export function topLinguagens(repos: GitHubRepo[], limite = 5) {
     }))
 }
 
+// Os repositórios com mais estrelas (forks não contam).
+export function topRepos(repos: GitHubRepo[], limite = 5) {
+  return repos
+    .filter((r) => !r.fork)
+    .sort((a, b) => b.stargazers_count - a.stargazers_count || a.name.localeCompare(b.name))
+    .slice(0, limite)
+    .map((r) => ({ nome: r.name, estrelas: r.stargazers_count }))
+}
+
 // Repositório com mais estrelas (forks não contam).
 export function repoDestaque(repos: GitHubRepo[]) {
   const proprios = repos.filter((r) => !r.fork)
@@ -213,6 +222,7 @@ export function calcularWrapped(
     },
     linguagens: topLinguagens(repos),
     destaque: repoDestaque(repos),
+    topRepos: topRepos(repos),
     ritmo: ritmo(eventos),
     geradoEm: agora.toISOString(),
   }

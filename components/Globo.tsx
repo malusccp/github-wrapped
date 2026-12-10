@@ -62,3 +62,29 @@ export function Globo({ className = '' }: { className?: string }) {
     </div>
   )
 }
+
+// Ícone do "outro eu": duas carinhas sobrepostas (você e ele) dentro de um
+// anel com brilho, no lugar de uma foto (quem é continua em segredo).
+export function IconeOutroEu({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="0 0 120 120" className={className} style={style} aria-hidden>
+      <defs>
+        <linearGradient id="anel-outro-eu" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ff8fd3" />
+          <stop offset="0.5" stopColor="#2b2bff" />
+          <stop offset="1" stopColor="#c8f53b" />
+        </linearGradient>
+      </defs>
+      <circle cx="60" cy="60" r="54" fill="none" stroke="url(#anel-outro-eu)" strokeWidth="5" />
+      <circle cx="47" cy="60" r="22" fill="none" stroke="#c8f53b" strokeWidth="3.5" />
+      <circle cx="73" cy="60" r="22" fill="none" stroke="#ff8fd3" strokeWidth="3.5" />
+      {/* olhos e sorrisos */}
+      <circle cx="40" cy="56" r="2.6" fill="#c8f53b" />
+      <circle cx="51" cy="56" r="2.6" fill="#c8f53b" />
+      <path d="M39 65 q6.5 6 13 0" fill="none" stroke="#c8f53b" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="69" cy="56" r="2.6" fill="#ff8fd3" />
+      <circle cx="80" cy="56" r="2.6" fill="#ff8fd3" />
+      <path d="M68 65 q6.5 6 13 0" fill="none" stroke="#ff8fd3" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  )
+}

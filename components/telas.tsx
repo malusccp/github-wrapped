@@ -5,7 +5,7 @@ import type { ChavePersona, Faixa, WrappedRow } from '@/lib/types'
 import { Reacoes } from './Reacoes'
 import { Contador } from './Contador'
 import { Quiz } from './Quiz'
-import { Globo } from './Globo'
+import { Globo, IconeOutroEu } from './Globo'
 import { VideoMensagem } from './VideoMensagem'
 import { escolherMensagem } from '@/lib/mensagens'
 import { anoEm } from '@/lib/metrics'
@@ -596,66 +596,74 @@ function SemGemeo({ fundo }: { fundo: string }) {
 const mesAno = (iso: string) =>
   new Date(iso).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' })
 
+const compacto = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
+
 export function TelaGemeo({ wrapped }: { wrapped: WrappedRow }) {
   const { gemeo, perfil } = wrapped.data
   if (!gemeo) return <SemGemeo fundo="bg-marinho" />
 
-  // "perto de" usa só a primeira parte ("Lisboa, Portugal" → "Lisboa").
-  const perto = gemeo.local?.split(',')[0].trim() ?? null
   const anoDele = anoEm(gemeo.entrouEm)
-  const anoMeu = anoEm(perfil.membroDesde)
-  const diferenca = anoDele - anoMeu
+  const diferenca = anoDele - anoEm(perfil.membroDesde)
   const sobreAno =
     diferenca === 0
       ? 'o mesmo ano que você'
       : `${Math.abs(diferenca)} ${Math.abs(diferenca) === 1 ? 'ano' : 'anos'} ${diferenca > 0 ? 'depois' : 'antes'} de você`
 
+  // Quatro pistas, como na ficha do Spotify. Só números: nada que entregue quem é.
+  const fichas = [
+    { nome: 'Entrou no GitHub', valor: mesAno(gemeo.entrouEm), nota: sobreAno },
+    { nome: 'Repositórios', valor: gemeo.repositorios != null ? fmt.format(gemeo.repositorios) : '—' },
+    { nome: 'Estrelas recebidas', valor: gemeo.estrelas != null ? compacto.format(gemeo.estrelas) : '—' },
+    { nome: 'Seguidores', valor: gemeo.seguidores != null ? compacto.format(gemeo.seguidores) : '—' },
+  ]
+
   return (
-    <section className="relative h-full overflow-hidden">
-      <Cartaz fundo="bg-marinho" tinta="text-creme">
-        <Etiqueta atraso={2700}>seu_outro_eu</Etiqueta>
+    <section className="relative h-full overflow-hidden bg-marinho text-creme">
+      {/* Brilho de fundo, no lugar do degradê borrado da referência. */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(255,143,211,0.25),transparent_45%),radial-gradient(circle_at_50%_100%,rgba(200,245,59,0.22),transparent_55%)]" />
 
-        <div className="relative mt-[5cqw] self-center">
-          <Globo className="animate-entrar w-[72cqw]" />
-          {/* O "pino" de onde ele está, pulsando no meio do globo. */}
-          <span
-            className="animate-carimbo absolute left-1/2 top-1/2 -ml-[2cqw] -mt-[2cqw] h-[4cqw] w-[4cqw]"
-            style={em(4200, { '--giro': '0deg' } as React.CSSProperties)}
-          >
-            <span className="absolute inset-0 animate-ping rounded-full bg-chiclete" />
-            <span className="absolute inset-0 rounded-full border-[0.6cqw] border-creme bg-chiclete" />
-          </span>
-        </div>
-
-        <p className="animate-entrar mt-[7cqw] text-[4.8cqw]" style={em(4400)}>
-          Seu outro eu está {perto ? 'perto de' : 'em algum lugar do mundo'}
+      <div className="relative flex h-full flex-col items-center px-[7cqw] pt-[14cqw] text-center">
+        <IconeOutroEu
+          className="animate-carimbo w-[26cqw]"
+          style={em(2800, { '--giro': '-8deg' } as React.CSSProperties)}
+        />
+        <p className="animate-entrar mt-[4cqw] font-titulo text-[7cqw] font-extrabold text-limao" style={em(3000)}>
+          Seu outro eu
         </p>
-        {perto && (
-          <Titulo atraso={4700} tamanho="text-[12cqw]" className="text-limao">
-            {perto}
-          </Titulo>
+        <p className="animate-entrar mt-[3cqw] text-[4cqw] opacity-80" style={em(3300)}>
+          {gemeo.local ? 'Está perto de:' : 'Está em algum lugar do mundo.'}
+        </p>
+        {gemeo.local && (
+          <p
+            className="animate-entrar mt-[1cqw] font-titulo text-[9cqw] font-extrabold leading-[1] tracking-tight text-limao [overflow-wrap:anywhere]"
+            style={em(3500)}
+          >
+            {gemeo.local}
+          </p>
         )}
 
-        {/* Duas pistas, em cartões. */}
-        <div className="mt-auto grid grid-cols-2 gap-[3cqw]">
-          <div className="animate-entrar rounded-[3cqw] bg-creme/10 p-[4cqw]" style={em(5600)}>
-            <p className="font-mono text-[2.8cqw] uppercase opacity-60">entrou no GitHub</p>
-            <p className="mt-[1.5cqw] font-titulo text-[6cqw] font-extrabold leading-[1.05]">
-              {mesAno(gemeo.entrouEm)}
-            </p>
-            <p className="mt-[2cqw] text-[3.2cqw] text-limao">{sobreAno}</p>
-          </div>
-          <div className="animate-entrar rounded-[3cqw] bg-creme/10 p-[4cqw]" style={em(6000)}>
-            <p className="font-mono text-[2.8cqw] uppercase opacity-60">de onde é</p>
-            <p className="mt-[1.5cqw] font-titulo text-[6cqw] font-extrabold leading-[1.05] [overflow-wrap:anywhere]">
-              {gemeo.local ?? 'segredo 🤫'}
-            </p>
-            <p className="mt-[2cqw] text-[3.2cqw] text-limao">
-              {perfil.local ? `e você aí em ${perfil.local.split(',')[0].trim()}` : 'quem será?'}
-            </p>
-          </div>
-        </div>
-      </Cartaz>
+        <dl className="mt-[6cqw] grid w-full grid-cols-2 gap-x-[4cqw] gap-y-[4cqw]">
+          {fichas.map((f, i) => (
+            <div key={f.nome} className="animate-entrar" style={em(4300 + i * 250)}>
+              <dt className="text-[3.4cqw] opacity-75">{f.nome}</dt>
+              <dd className="font-titulo text-[6.4cqw] font-extrabold leading-tight text-limao">{f.valor}</dd>
+              {f.nota && <dd className="text-[2.9cqw] opacity-70">{f.nota}</dd>}
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      {/* Globo saindo pela borda de baixo, girando, com o pino. */}
+      <div className="absolute -bottom-[80cqw] left-1/2 -translate-x-1/2">
+        <Globo className="animate-entrar w-[112cqw]" />
+        <span
+          className="animate-carimbo absolute left-1/2 top-[16%] -ml-[2.2cqw] h-[4.4cqw] w-[4.4cqw]"
+          style={em(4000, { '--giro': '0deg' } as React.CSSProperties)}
+        >
+          <span className="absolute inset-0 animate-ping rounded-full bg-chiclete" />
+          <span className="absolute inset-0 rounded-full border-[0.6cqw] border-creme bg-chiclete" />
+        </span>
+      </div>
 
       {/* Intro por cima de tudo; some depois de 2,6 s. */}
       <div
@@ -739,72 +747,85 @@ export function TelaConexao({ wrapped }: { wrapped: WrappedRow }) {
 // ------------------------------------------------------------------ Resumo
 
 export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
-  const { perfil, numeros, linguagens, ritmo, persona } = wrapped.data
-  // Poucos números, grandes, em duas colunas; a linguagem ocupa a linha toda.
-  const itens = [
-    { nome: 'repositórios', valor: fmt.format(numeros.repositorios) },
-    { nome: 'estrelas', valor: fmt.format(numeros.estrelas) },
-    { nome: 'seguidores', valor: fmt.format(numeros.seguidores) },
-    { nome: 'dia favorito', valor: ritmo.diaMaisAtivo ?? '—' },
-    { nome: 'linguagem nº 1', valor: linguagens[0]?.nome ?? '—' },
-  ]
+  const { perfil, numeros, linguagens, persona, destaque, topRepos } = wrapped.data
+  // Wrappeds antigos não têm topRepos: usa o destaque, se houver.
+  const repos = topRepos ?? (destaque ? [{ nome: destaque.nome, estrelas: destaque.estrelas }] : [])
+
   return (
-    <Cartaz fundo="bg-tinta" tinta="text-creme">
-      <div className="flex items-center gap-[4cqw]">
+    <section className="relative flex h-full flex-col overflow-hidden bg-tinta text-creme">
+      {/* Capa: a foto da pessoa sobre um fundo colorido que se mexe devagar. */}
+      <div className="relative flex h-[50%] shrink-0 items-end justify-center overflow-hidden pb-[5cqw]">
+        <div className="animate-girar-lento absolute -inset-[40%] bg-[conic-gradient(from_0deg,#ff5b1f,#ff8fd3,#2b2bff,#16124a,#c8f53b,#ff5b1f)] opacity-90 blur-[6cqw]" />
+        <Quadradinhos
+          colunas={14}
+          linhas={4}
+          semente={11}
+          cor="bg-tinta"
+          className="absolute inset-x-0 top-0 w-full opacity-25"
+        />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={perfil.avatarUrl}
           alt=""
-          width={80}
-          height={80}
-          className="animate-carimbo h-[18cqw] w-[18cqw] rounded-[3cqw] border-[0.8cqw] border-limao"
-          style={em(0, { '--giro': '-6deg' } as React.CSSProperties)}
+          width={460}
+          height={460}
+          className="animate-carimbo relative aspect-square w-[54cqw] border-[1cqw] border-tinta object-cover shadow-2xl"
+          style={em(0, { '--giro': '-2deg' } as React.CSSProperties)}
         />
-        <div className="min-w-0">
-          <p className="animate-entrar font-mono text-[3.4cqw] text-limao" style={em(150)}>
-            wrapped_{wrapped.year}
-          </p>
-          <Titulo atraso={250} tamanho="text-[8.5cqw]" className="truncate">
-            {perfil.nome}
-          </Titulo>
-          <p className="font-mono text-[3.4cqw] opacity-60">@{perfil.login}</p>
-        </div>
-      </div>
-
-      {/* O miolo fica centralizado entre o cabeçalho e as reações. */}
-      <div className="flex flex-1 flex-col justify-center py-[6cqw]">
-        <dl className="grid grid-cols-2 gap-x-[5cqw] gap-y-[7cqw]">
-          {itens.map((item, i) => (
-            <div
-              key={item.nome}
-              className={`animate-entrar min-w-0 ${i === itens.length - 1 ? 'col-span-2' : ''}`}
-              style={em(400 + i * 100)}
-            >
-              <dt className="font-mono text-[3cqw] uppercase opacity-60">{item.nome}</dt>
-              <dd className="truncate font-titulo text-[9cqw] font-extrabold leading-tight tracking-tight">
-                {item.valor}
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        <Adesivo atraso={1200} giro={-3} className="mt-[8cqw] self-start bg-limao text-tinta">
-          {persona.titulo}
-        </Adesivo>
-      </div>
-
-      <div className="flex flex-col gap-[4cqw]">
-        <Suspense fallback={<div className="h-[16cqw]" />}>
-          <ReacoesDoResumo wrapped={wrapped} />
-        </Suspense>
         <Link
           href={`/${wrapped.username}/compartilhar`}
-          className="self-center rounded-full border-[0.5cqw] border-creme/40 px-[8cqw] py-[2.2cqw] font-mono text-[3.6cqw] font-bold transition hover:border-limao hover:text-limao"
+          className="absolute bottom-[3cqw] right-[4cqw] rounded-full bg-tinta/80 px-[3.5cqw] py-[1.5cqw] font-mono text-[3.2cqw] font-bold text-creme backdrop-blur transition hover:bg-tinta"
         >
           compartilhar ↗
         </Link>
       </div>
-    </Cartaz>
+
+      <div className="flex flex-1 flex-col px-[7cqw] pt-[5cqw]">
+        <div className="grid grid-cols-2 gap-x-[5cqw]">
+          <Top titulo="Top linguagens" itens={linguagens.map((l) => l.nome)} atraso={400} />
+          <Top titulo="Top repositórios" itens={repos.map((r) => r.nome)} atraso={600} />
+        </div>
+
+        <div className="mt-[5cqw] grid grid-cols-2 gap-x-[5cqw]">
+          <div className="animate-entrar min-w-0" style={em(900)}>
+            <p className="text-[3.2cqw] opacity-60">Estrelas recebidas</p>
+            <p className="truncate font-titulo text-[8.5cqw] font-extrabold leading-tight text-chiclete">
+              {fmt.format(numeros.estrelas)}
+            </p>
+          </div>
+          <div className="animate-entrar min-w-0" style={em(1050)}>
+            <p className="text-[3.2cqw] opacity-60">Persona</p>
+            <p className="font-titulo text-[6.5cqw] font-extrabold leading-tight text-chiclete">
+              {persona.titulo}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-auto pb-[4cqw]">
+          <Suspense fallback={<div className="h-[12cqw]" />}>
+            <ReacoesDoResumo wrapped={wrapped} />
+          </Suspense>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// Lista numerada de 1 a 5, como no Wrapped do Spotify.
+function Top({ titulo, itens, atraso }: { titulo: string; itens: string[]; atraso: number }) {
+  return (
+    <div className="animate-entrar min-w-0" style={em(atraso)}>
+      <p className="text-[3.2cqw] opacity-60">{titulo}</p>
+      <ol className="mt-[1.5cqw] flex flex-col gap-[0.6cqw]">
+        {itens.slice(0, 5).map((nome, i) => (
+          <li key={nome} className="flex gap-[2cqw] font-titulo text-[4.4cqw] font-bold leading-tight">
+            <span className="opacity-60">{i + 1}</span>
+            <span className="truncate">{nome}</span>
+          </li>
+        ))}
+        {itens.length === 0 && <li className="text-[3.6cqw] opacity-60">—</li>}
+      </ol>
+    </div>
   )
 }
 

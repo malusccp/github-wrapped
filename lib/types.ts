@@ -94,12 +94,18 @@ export type WrappedData = {
   // NÃO guarda o login nem a foto: a graça é o mistério (e o banco não
   // espalha os dados de outra pessoa). Opcional: Wrappeds antigos não têm.
   gemeo?: Gemeo | null
+  // Os 5 repositórios com mais estrelas (Resumo). Opcional: Wrappeds antigos.
+  topRepos?: { nome: string; estrelas: number }[]
   geradoEm: string
 }
 
 export type Gemeo = {
   local: string | null // o que a pessoa escreveu no perfil
   entrouEm: string // data de criação da conta
+  // Números do perfil dele (opcionais: Wrappeds gerados antes não têm).
+  repositorios?: number
+  seguidores?: number
+  estrelas?: number
   comum: { nome: string; voce: number; gemeo: number } | null // percentuais
   dica: { nome: string; percentual: number } | null // linguagem que você não usa
 }

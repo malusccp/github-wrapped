@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { getRepos, getUser, searchUsers } from './github'
-import { anoEm, topLinguagens } from './metrics'
+import { anoEm, topLinguagens, totalEstrelas } from './metrics'
 import type { Gemeo, GitHubRepo, GitHubUser } from './types'
 
 // "Seu outro eu": alguém que programa parecido com você.
@@ -51,7 +51,8 @@ export async function encontrarGemeo(user: GitHubUser, repos: GitHubRepo[]): Pro
 }
 
 async function montar(gemeo: GitHubUser, minhas: ReturnType<typeof topLinguagens>): Promise<Gemeo> {
-  const deles = topLinguagens(await getRepos(gemeo.login), 100)
+  const reposDele = await getRepos(gemeo.login)
+  const deles = topLinguagens(reposDele, 100)
 
   // Linguagem em comum: a que mais pesa somando os dois lados.
   let comum: Gemeo['comum'] = null
@@ -69,6 +70,9 @@ async function montar(gemeo: GitHubUser, minhas: ReturnType<typeof topLinguagens
   return {
     local: gemeo.location?.trim() || null,
     entrouEm: gemeo.created_at,
+    repositorios: gemeo.public_repos,
+    seguidores: gemeo.followers,
+    estrelas: totalEstrelas(reposDele),
     comum,
     dica: d ? { nome: d.nome, percentual: d.percentual } : null,
   }

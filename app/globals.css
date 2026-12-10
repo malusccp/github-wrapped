@@ -45,6 +45,10 @@
 
   --animate-girar: girar 14s linear infinite;
   --animate-sumir: sumir 0.6s ease forwards;
+  --animate-girar-lento: girar-lento 18s linear infinite;
+  @keyframes girar-lento {
+    to { transform: rotate(360deg); }
+  }
 
   /* Globo: o mapa passa por trás do círculo, em loop. */
   @keyframes girar {
@@ -136,6 +140,7 @@ body {
   .animate-virar,
   .animate-flutuar,
   .animate-girar,
+  .animate-girar-lento,
   .animate-subir,
   .animate-balancar {
     animation: none !important;
