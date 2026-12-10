@@ -4,6 +4,8 @@ import { telaValida, type SlugTela } from '@/lib/telas'
 import type { WrappedRow } from '@/lib/types'
 import {
   TelaDestaque,
+  TelaConexao,
+  TelaGemeo,
   TelaLinguagens,
   TelaMensagem,
   TelaNovidades,
@@ -18,6 +20,8 @@ const COMPONENTES: Record<SlugTela, (p: { wrapped: WrappedRow }) => React.ReactN
   persona: TelaPersona,
   numeros: TelaNumeros,
   linguagens: TelaLinguagens,
+  gemeo: TelaGemeo,
+  conexao: TelaConexao,
   mensagem: TelaMensagem,
   destaque: TelaDestaque,
   ritmo: TelaRitmo,

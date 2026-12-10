@@ -10,6 +10,7 @@ import {
   EVENTO_FIM,
   EVENTO_PAUSA,
   TELAS,
+  duracaoDaTela as tempoDaTela,
   indiceDaTela,
 } from '@/lib/telas'
 
@@ -109,7 +110,7 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
   // quando termina (assim ele nunca é cortado no meio).
   const [duracaoDaTela, setDuracaoDaTela] = useState<{ tela: number; ms: number } | null>(null)
   const temVideo = duracaoDaTela?.tela === atual
-  const duracao = temVideo && duracaoDaTela ? duracaoDaTela.ms : DURACAO_TELA_MS
+  const duracao = temVideo && duracaoDaTela ? duracaoDaTela.ms : tempoDaTela(atual)
   // Som do site (música de fundo e voz dos vídeos): um botão só.
   const ligado = useSyncExternalStore(assinarSom, somLigado, () => false)
   useEffect(() => {

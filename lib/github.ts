@@ -90,6 +90,7 @@ async function userCacheado(usuario: string): Promise<Resposta<GitHubUser>> {
       public_repos: u.public_repos,
       followers: u.followers,
       created_at: u.created_at,
+      location: u.location,
     },
   }
 }
@@ -125,6 +126,18 @@ async function eventosCacheados(usuario: string): Promise<Resposta<GitHubEvent[]
   return { ok: true, dados: r.dados.map((e) => ({ type: e.type, created_at: e.created_at })) }
 }
 
+// Busca de usuários (para achar o "outro eu"). Devolve só os logins.
+// A busca tem limite próprio (30 por minuto com token), por isso o cache.
+async function buscaCacheada(q: string): Promise<Resposta<string[]>> {
+  'use cache'
+  const r = await buscar<{ items: { login: string; type: string }[] }>(
+    `/search/users?q=${encodeURIComponent(q)}&per_page=10`,
+  )
+  tempoDeVida(r)
+  if (!r.ok) return r
+  return { ok: true, dados: r.dados.items.filter((i) => i.type === 'User').map((i) => i.login) }
+}
+
 // ---- API pública do módulo ----
 // Fora do cache, a falha vira o comportamento esperado pelo resto do app:
 // 404 → null / lista vazia; limite ou erro → lança Error com a mensagem
@@ -142,6 +155,10 @@ export async function getUser(usuario: string): Promise<GitHubUser | null> {
 
 export async function getRepos(usuario: string): Promise<GitHubRepo[]> {
   return desembrulhar(await reposCacheados(usuario.toLowerCase()), [])
+}
+
+export async function searchUsers(q: string): Promise<string[]> {
+  return desembrulhar(await buscaCacheada(q), [])
 }
 
 export async function getEvents(usuario: string): Promise<GitHubEvent[]> {

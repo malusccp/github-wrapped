@@ -5,8 +5,10 @@ import type { ChavePersona, Faixa, WrappedRow } from '@/lib/types'
 import { Reacoes } from './Reacoes'
 import { Contador } from './Contador'
 import { Quiz } from './Quiz'
+import { Globo } from './Globo'
 import { VideoMensagem } from './VideoMensagem'
 import { escolherMensagem } from '@/lib/mensagens'
+import { anoEm } from '@/lib/metrics'
 import { Adesivo, Cartaz, Etiqueta, Nota, Quadradinhos, Titulo, em } from './cartaz'
 
 // As telas da retrospectiva, no estilo "cartaz de dev".
@@ -569,6 +571,167 @@ export function TelaPersona({ wrapped }: { wrapped: WrappedRow }) {
           {Math.round(fatia * 100)}% da sua atividade
         </Adesivo>
       )}
+    </Cartaz>
+  )
+}
+
+// ------------------------------------------------------------ Seu outro eu
+
+// Quem é o outro eu nunca aparece (nem nome, nem foto): só pistas.
+
+function SemGemeo({ fundo }: { fundo: string }) {
+  return (
+    <Cartaz fundo={fundo} tinta="text-creme">
+      <Etiqueta>seu_outro_eu</Etiqueta>
+      <Titulo atraso={200} className="mt-[8cqw]">
+        Seu outro eu ainda está escondido.
+      </Titulo>
+      <p className="animate-entrar mt-[6cqw] text-[4.4cqw] leading-snug opacity-80" style={em(900)}>
+        Use “atualizar dados” na capa para procurar alguém que programa igualzinho a você.
+      </p>
+    </Cartaz>
+  )
+}
+
+const mesAno = (iso: string) =>
+  new Date(iso).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' })
+
+export function TelaGemeo({ wrapped }: { wrapped: WrappedRow }) {
+  const { gemeo, perfil } = wrapped.data
+  if (!gemeo) return <SemGemeo fundo="bg-marinho" />
+
+  // "perto de" usa só a primeira parte ("Lisboa, Portugal" → "Lisboa").
+  const perto = gemeo.local?.split(',')[0].trim() ?? null
+  const anoDele = anoEm(gemeo.entrouEm)
+  const anoMeu = anoEm(perfil.membroDesde)
+  const diferenca = anoDele - anoMeu
+  const sobreAno =
+    diferenca === 0
+      ? 'o mesmo ano que você'
+      : `${Math.abs(diferenca)} ${Math.abs(diferenca) === 1 ? 'ano' : 'anos'} ${diferenca > 0 ? 'depois' : 'antes'} de você`
+
+  return (
+    <section className="relative h-full overflow-hidden">
+      <Cartaz fundo="bg-marinho" tinta="text-creme">
+        <Etiqueta atraso={2700}>seu_outro_eu</Etiqueta>
+
+        <div className="relative mt-[5cqw] self-center">
+          <Globo className="animate-entrar w-[72cqw]" />
+          {/* O "pino" de onde ele está, pulsando no meio do globo. */}
+          <span
+            className="animate-carimbo absolute left-1/2 top-1/2 -ml-[2cqw] -mt-[2cqw] h-[4cqw] w-[4cqw]"
+            style={em(4200, { '--giro': '0deg' } as React.CSSProperties)}
+          >
+            <span className="absolute inset-0 animate-ping rounded-full bg-chiclete" />
+            <span className="absolute inset-0 rounded-full border-[0.6cqw] border-creme bg-chiclete" />
+          </span>
+        </div>
+
+        <p className="animate-entrar mt-[7cqw] text-[4.8cqw]" style={em(4400)}>
+          Seu outro eu está {perto ? 'perto de' : 'em algum lugar do mundo'}
+        </p>
+        {perto && (
+          <Titulo atraso={4700} tamanho="text-[12cqw]" className="text-limao">
+            {perto}
+          </Titulo>
+        )}
+
+        {/* Duas pistas, em cartões. */}
+        <div className="mt-auto grid grid-cols-2 gap-[3cqw]">
+          <div className="animate-entrar rounded-[3cqw] bg-creme/10 p-[4cqw]" style={em(5600)}>
+            <p className="font-mono text-[2.8cqw] uppercase opacity-60">entrou no GitHub</p>
+            <p className="mt-[1.5cqw] font-titulo text-[6cqw] font-extrabold leading-[1.05]">
+              {mesAno(gemeo.entrouEm)}
+            </p>
+            <p className="mt-[2cqw] text-[3.2cqw] text-limao">{sobreAno}</p>
+          </div>
+          <div className="animate-entrar rounded-[3cqw] bg-creme/10 p-[4cqw]" style={em(6000)}>
+            <p className="font-mono text-[2.8cqw] uppercase opacity-60">de onde é</p>
+            <p className="mt-[1.5cqw] font-titulo text-[6cqw] font-extrabold leading-[1.05] [overflow-wrap:anywhere]">
+              {gemeo.local ?? 'segredo 🤫'}
+            </p>
+            <p className="mt-[2cqw] text-[3.2cqw] text-limao">
+              {perfil.local ? `e você aí em ${perfil.local.split(',')[0].trim()}` : 'quem será?'}
+            </p>
+          </div>
+        </div>
+      </Cartaz>
+
+      {/* Intro por cima de tudo; some depois de 2,6 s. */}
+      <div
+        className="animate-sumir absolute inset-0 flex items-center bg-marinho px-[8cqw] text-creme"
+        style={{ animationDelay: '2600ms' }}
+      >
+        <Titulo atraso={200}>Em algum lugar, alguém programa igualzinho a você…</Titulo>
+      </div>
+    </section>
+  )
+}
+
+export function TelaConexao({ wrapped }: { wrapped: WrappedRow }) {
+  const { gemeo } = wrapped.data
+  if (!gemeo) return <SemGemeo fundo="bg-laranja" />
+  const { comum, dica } = gemeo
+
+  return (
+    <Cartaz fundo="bg-laranja" tinta="text-tinta">
+      <Etiqueta>conexao</Etiqueta>
+      <Titulo atraso={200} tamanho="text-[9.5cqw]" className="mt-[3cqw]">
+        Vocês nunca se falaram, mas falam a mesma língua.
+      </Titulo>
+
+      {comum && (
+        <div className="mt-[6cqw]">
+          <p
+            className="animate-carimbo font-titulo text-[15cqw] font-extrabold leading-none tracking-tight text-marinho"
+            style={em(1200, { '--giro': '-3deg' } as React.CSSProperties)}
+          >
+            {comum.nome}
+          </p>
+          <ul className="mt-[4cqw] flex flex-col gap-[2.5cqw]">
+            {[
+              { quem: 'você', pct: comum.voce },
+              { quem: 'seu outro eu', pct: comum.gemeo },
+            ].map((l, i) => (
+              <li key={l.quem} className="animate-entrar flex items-center gap-[3cqw]" style={em(1800 + i * 250)}>
+                <span className="w-[28cqw] whitespace-nowrap font-mono text-[3.4cqw] font-bold">{l.quem}</span>
+                <span className="h-[4cqw] flex-1 rounded-full bg-tinta/15">
+                  <span
+                    className="animate-crescer block h-full origin-left rounded-full bg-marinho"
+                    style={em(2000 + i * 250, { width: `${Math.max(3, l.pct)}%` })}
+                  />
+                </span>
+                <span className="w-[10cqw] text-right font-mono text-[3.6cqw] font-bold tabular-nums">{l.pct}%</span>
+              </li>
+            ))}
+          </ul>
+          <p className="animate-entrar mt-[2cqw] font-mono text-[2.8cqw] opacity-70" style={em(2400)}>
+            dos repositórios de cada um
+          </p>
+        </div>
+      )}
+
+      <div className="animate-entrar mt-auto rounded-[4cqw] bg-tinta p-[5cqw] text-creme" style={em(4000)}>
+        <p className="text-[4.2cqw]">E seu outro eu deixou uma dica:</p>
+        {dica ? (
+          <>
+            <p className="mt-[2cqw] font-mono text-[3.2cqw] opacity-70">experimente</p>
+            <p
+              className="animate-carimbo font-titulo text-[12cqw] font-extrabold leading-none tracking-tight text-limao"
+              style={em(4800, { '--giro': '2deg' } as React.CSSProperties)}
+            >
+              {dica.nome}
+            </p>
+            <p className="mt-[3cqw] text-[3.6cqw] leading-snug opacity-80">
+              É {dica.percentual}% dos repositórios do seu outro eu, e você ainda não tem nenhum.
+            </p>
+          </>
+        ) : (
+          <p className="mt-[2cqw] font-titulo text-[7cqw] font-extrabold leading-tight text-limao">
+            Continue assim. Vocês já estão no mesmo caminho.
+          </p>
+        )}
+      </div>
     </Cartaz>
   )
 }

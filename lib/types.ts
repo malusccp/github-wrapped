@@ -12,6 +12,7 @@ export type GitHubUser = {
   public_repos: number
   followers: number
   created_at: string
+  location: string | null
 }
 
 export type GitHubRepo = {
@@ -66,6 +67,7 @@ export type WrappedData = {
     url: string
     bio: string | null
     membroDesde: string
+    local?: string | null // opcional: Wrappeds antigos não têm
   }
   numeros: {
     repositorios: number
@@ -88,7 +90,18 @@ export type WrappedData = {
     faixaMaisAtiva: Faixa | null
     desde: string | null // data do evento mais antigo considerado
   }
+  // "Seu outro eu": alguém parecido, achado pela busca do GitHub. De propósito
+  // NÃO guarda o login nem a foto: a graça é o mistério (e o banco não
+  // espalha os dados de outra pessoa). Opcional: Wrappeds antigos não têm.
+  gemeo?: Gemeo | null
   geradoEm: string
+}
+
+export type Gemeo = {
+  local: string | null // o que a pessoa escreveu no perfil
+  entrouEm: string // data de criação da conta
+  comum: { nome: string; voce: number; gemeo: number } | null // percentuais
+  dica: { nome: string; percentual: number } | null // linguagem que você não usa
 }
 
 // ---- Linhas do banco ----

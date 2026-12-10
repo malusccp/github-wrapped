@@ -204,6 +204,7 @@ export function calcularWrapped(
       url: user.html_url,
       bio: user.bio,
       membroDesde: user.created_at,
+      local: user.location,
     },
     numeros: {
       repositorios: user.public_repos,

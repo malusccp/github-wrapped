@@ -10,8 +10,17 @@ export const TELAS = [
   { slug: 'destaque', titulo: 'Repositório destaque' },
   { slug: 'ritmo', titulo: 'Ritmo' },
   { slug: 'persona', titulo: 'Persona dev' },
+  // As telas do "outro eu" têm mais coisa para ler: ficam mais tempo.
+  { slug: 'gemeo', titulo: 'Seu outro eu', duracao: 13000 },
+  { slug: 'conexao', titulo: 'A conexão', duracao: 12000 },
   { slug: 'resumo', titulo: 'Resumo' },
 ] as const
+
+// Tempo de uma tela: o dela, se tiver; senão o padrão.
+export function duracaoDaTela(i: number): number {
+  const tela = TELAS[i]
+  return tela && 'duracao' in tela ? tela.duracao : DURACAO_TELA_MS
+}
 
 // Tempo de cada tela no avanço automático do player.
 export const DURACAO_TELA_MS = 9000

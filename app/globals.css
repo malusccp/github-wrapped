@@ -43,6 +43,18 @@
   --animate-rasgar: rasgar 0.5s ease-in both;
   --animate-sair-pacote: sair-pacote 0.7s cubic-bezier(0.5, 0, 0.8, 0.4) both;
 
+  --animate-girar: girar 14s linear infinite;
+  --animate-sumir: sumir 0.6s ease forwards;
+
+  /* Globo: o mapa passa por trás do círculo, em loop. */
+  @keyframes girar {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  /* Some de vez (a intro por cima do conteúdo). */
+  @keyframes sumir {
+    to { opacity: 0; visibility: hidden; }
+  }
   /* Barra de gráfico crescendo de baixo para cima. */
   @keyframes subir {
     from { transform: scaleY(0); }
@@ -123,12 +135,14 @@ body {
   .animate-crescer,
   .animate-virar,
   .animate-flutuar,
+  .animate-girar,
   .animate-subir,
   .animate-balancar {
     animation: none !important;
   }
   /* Sem animação, o pacote e a tira simplesmente não aparecem. */
   .animate-rasgar,
+  .animate-sumir,
   .animate-sair-pacote {
     animation: none !important;
     display: none;
