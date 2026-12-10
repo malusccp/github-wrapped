@@ -107,6 +107,7 @@ export type Gemeo = {
   seguidores?: number
   estrelas?: number
   comum: { nome: string; voce: number; gemeo: number } | null // percentuais
+  emComum?: string[] // todas as linguagens que os dois usam, da mais forte à mais fraca
   dica: { nome: string; percentual: number } | null // linguagem que você não usa
 }
 

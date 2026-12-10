@@ -676,71 +676,188 @@ export function TelaGemeo({ wrapped }: { wrapped: WrappedRow }) {
   )
 }
 
+// Cores oficiais das linguagens no GitHub (as mais comuns). As outras ganham
+// uma cor calculada pelo nome.
+const COR_LINGUAGEM: Record<string, string> = {
+  JavaScript: '#f1e05a',
+  TypeScript: '#3178c6',
+  Python: '#3572A5',
+  Java: '#b07219',
+  'C#': '#178600',
+  'C++': '#f34b7d',
+  C: '#555555',
+  Go: '#00ADD8',
+  Rust: '#dea584',
+  PHP: '#4F5D95',
+  Ruby: '#701516',
+  Kotlin: '#A97BFF',
+  Swift: '#F05138',
+  HTML: '#e34c26',
+  CSS: '#563d7c',
+  Shell: '#89e051',
+  Vue: '#41b883',
+  Dart: '#00B4AB',
+  'Jupyter Notebook': '#DA5B0B',
+}
+
+const SIGLA: Record<string, string> = {
+  JavaScript: 'JS',
+  TypeScript: 'TS',
+  Python: 'Py',
+  'C#': 'C#',
+  'C++': 'C++',
+  Kotlin: 'Kt',
+  'Jupyter Notebook': 'Nb',
+}
+
+// "Capa de disco" de uma linguagem: quadrado na cor dela, com a sigla grande.
+function CapaLinguagem({
+  nome,
+  className = '',
+  style,
+}: {
+  nome: string
+  className?: string
+  style?: React.CSSProperties
+}) {
+  const cor = COR_LINGUAGEM[nome] ?? `hsl(${matiz(nome)} 70% 50%)`
+  const sigla = SIGLA[nome] ?? nome.slice(0, 2)
+  return (
+    <div
+      className={`relative flex aspect-square flex-col justify-between overflow-hidden rounded-[2cqw] p-[3cqw] text-tinta shadow-[0_0_8cqw_rgba(0,0,0,0.5)] ${className}`}
+      style={{ background: cor, ...style }}
+    >
+      <Quadradinhos
+        colunas={6}
+        linhas={6}
+        semente={matiz(nome)}
+        cor="bg-white"
+        className="absolute inset-0 w-full opacity-15"
+      />
+      <span className="relative font-titulo text-[13cqw] font-extrabold leading-none tracking-tight mix-blend-hard-light">
+        {sigla}
+      </span>
+      <span className="relative truncate font-mono text-[2.8cqw] font-bold uppercase">{nome}</span>
+    </div>
+  )
+}
+
 export function TelaConexao({ wrapped }: { wrapped: WrappedRow }) {
-  const { gemeo } = wrapped.data
-  if (!gemeo) return <SemGemeo fundo="bg-laranja" />
-  const { comum, dica } = gemeo
+  const { gemeo, perfil } = wrapped.data
+  if (!gemeo) return <SemGemeo fundo="bg-tinta" />
+  const { dica } = gemeo
+  const emComum = gemeo.emComum ?? (gemeo.comum ? [gemeo.comum.nome] : [])
+
+  // As duas "capas" do meio: as 2 linguagens em comum mais fortes. Se só há
+  // uma, a segunda é a dica do outro eu.
+  const primeira = emComum[0] ?? null
+  const segunda = emComum[1] ?? dica?.nome ?? null
+  const segundaEhDica = !emComum[1] && !!dica
 
   return (
-    <Cartaz fundo="bg-laranja" tinta="text-tinta">
-      <Etiqueta>conexao</Etiqueta>
-      <Titulo atraso={200} tamanho="text-[9.5cqw]" className="mt-[3cqw]">
-        Vocês nunca se falaram, mas falam a mesma língua.
-      </Titulo>
+    <section className="relative h-full overflow-hidden bg-tinta text-creme">
+      {/* Brilhos coloridos no fundo. */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_30%,rgba(43,43,255,0.45),transparent_40%),radial-gradient(circle_at_85%_60%,rgba(255,91,31,0.35),transparent_40%),radial-gradient(circle_at_40%_95%,rgba(200,245,59,0.25),transparent_45%)]" />
 
-      {comum && (
-        <div className="mt-[6cqw]">
-          <p
-            className="animate-carimbo font-titulo text-[15cqw] font-extrabold leading-none tracking-tight text-marinho"
-            style={em(1200, { '--giro': '-3deg' } as React.CSSProperties)}
-          >
-            {comum.nome}
-          </p>
-          <ul className="mt-[4cqw] flex flex-col gap-[2.5cqw]">
-            {[
-              { quem: 'você', pct: comum.voce },
-              { quem: 'seu outro eu', pct: comum.gemeo },
-            ].map((l, i) => (
-              <li key={l.quem} className="animate-entrar flex items-center gap-[3cqw]" style={em(1800 + i * 250)}>
-                <span className="w-[28cqw] whitespace-nowrap font-mono text-[3.4cqw] font-bold">{l.quem}</span>
-                <span className="h-[4cqw] flex-1 rounded-full bg-tinta/15">
-                  <span
-                    className="animate-crescer block h-full origin-left rounded-full bg-marinho"
-                    style={em(2000 + i * 250, { width: `${Math.max(3, l.pct)}%` })}
-                  />
-                </span>
-                <span className="w-[10cqw] text-right font-mono text-[3.6cqw] font-bold tabular-nums">{l.pct}%</span>
-              </li>
-            ))}
-          </ul>
-          <p className="animate-entrar mt-[2cqw] font-mono text-[2.8cqw] opacity-70" style={em(2400)}>
-            dos repositórios de cada um
-          </p>
-        </div>
-      )}
+      <div className="relative flex h-full flex-col px-[7cqw] pt-[14cqw] pb-[7cqw]">
+        <Titulo atraso={100} tamanho="text-[9cqw]" className="text-center text-limao">
+          Como vocês se conectaram
+        </Titulo>
 
-      <div className="animate-entrar mt-auto rounded-[4cqw] bg-tinta p-[5cqw] text-creme" style={em(4000)}>
-        <p className="text-[4.2cqw]">E seu outro eu deixou uma dica:</p>
-        {dica ? (
-          <>
-            <p className="mt-[2cqw] font-mono text-[3.2cqw] opacity-70">experimente</p>
-            <p
-              className="animate-carimbo font-titulo text-[12cqw] font-extrabold leading-none tracking-tight text-limao"
-              style={em(4800, { '--giro': '2deg' } as React.CSSProperties)}
+        {/* Você → linguagem → linguagem → outro eu, ligados por uma linha. */}
+        <div className="relative mt-[4cqw] flex-1">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+            <defs>
+              <linearGradient id="fio-conexao" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#c8f53b" />
+                <stop offset="0.5" stopColor="#ff5b1f" />
+                <stop offset="1" stopColor="#ff8fd3" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M24 17 Q 50 4 74 20 Q 96 40 50 48 Q 6 56 26 76 Q 48 98 76 82"
+              fill="none"
+              stroke="url(#fio-conexao)"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+              pathLength={1}
+              className="animate-desenhar [stroke-dasharray:1] drop-shadow-[0_0_6px_rgba(255,143,211,0.9)]"
+              style={{ animationDelay: '500ms' }}
+            />
+          </svg>
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={perfil.avatarUrl}
+            alt=""
+            width={120}
+            height={120}
+            className="animate-carimbo absolute left-[24%] top-[17%] w-[27cqw] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1cqw] border-limao object-cover shadow-[0_0_8cqw_rgba(200,245,59,0.5)]"
+            style={em(300, { '--giro': '0deg' } as React.CSSProperties)}
+          />
+          {primeira && (
+            <div className="absolute left-[74%] top-[20%] w-[30cqw] -translate-x-1/2 -translate-y-1/2">
+              <CapaLinguagem
+                nome={primeira}
+                className="animate-carimbo"
+                style={em(1000, { '--giro': '6deg' } as React.CSSProperties)}
+              />
+            </div>
+          )}
+          {segunda && (
+            <div className="absolute left-[26%] top-[76%] w-[30cqw] -translate-x-1/2 -translate-y-1/2">
+              <CapaLinguagem
+                nome={segunda}
+                className="animate-carimbo"
+                style={em(1700, { '--giro': '-5deg' } as React.CSSProperties)}
+              />
+            </div>
+          )}
+          <div className="absolute left-[76%] top-[82%] -translate-x-1/2 -translate-y-1/2">
+            <div
+              className="animate-carimbo rounded-full bg-tinta shadow-[0_0_8cqw_rgba(255,143,211,0.5)]"
+              style={em(2300, { '--giro': '0deg' } as React.CSSProperties)}
             >
-              {dica.nome}
-            </p>
-            <p className="mt-[3cqw] text-[3.6cqw] leading-snug opacity-80">
-              É {dica.percentual}% dos repositórios do seu outro eu, e você ainda não tem nenhum.
-            </p>
-          </>
-        ) : (
-          <p className="mt-[2cqw] font-titulo text-[7cqw] font-extrabold leading-tight text-limao">
-            Continue assim. Vocês já estão no mesmo caminho.
+              <IconeOutroEu className="w-[27cqw]" />
+            </div>
+          </div>
+        </div>
+
+        <p className="animate-entrar mt-[4cqw] text-center text-[4.4cqw] leading-snug" style={em(2900)}>
+          {primeira && segunda && !segundaEhDica ? (
+            <>
+              Vocês vão de <b className="text-limao">{primeira}</b> a <b className="text-limao">{segunda}</b> no mesmo
+              ritmo.
+            </>
+          ) : primeira ? (
+            <>
+              Vocês dois vivem de <b className="text-limao">{primeira}</b>
+              {segundaEhDica && (
+                <>
+                  , e seu outro eu ainda manda bem em <b className="text-chiclete">{segunda}</b>
+                </>
+              )}
+              .
+            </>
+          ) : (
+            <>Vocês programam no mesmo ritmo.</>
+          )}{' '}
+          {emComum.length > 1 && (
+            <>
+              E vocês têm <b className="text-limao">{emComum.length}</b> linguagens em comum.{' '}
+            </>
+          )}
+          <i className="text-chiclete">Arrepiei.</i>
+        </p>
+
+        {/* A dica, quando não virou uma das capas. */}
+        {dica && !segundaEhDica && (
+          <p className="animate-entrar mt-[3cqw] text-center font-mono text-[3.2cqw] opacity-80" style={em(3600)}>
+            dica do seu outro eu: experimente <b className="text-chiclete">{dica.nome}</b>
           </p>
         )}
       </div>
-    </Cartaz>
+    </section>
   )
 }
 
@@ -795,9 +912,7 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
           </div>
           <div className="animate-entrar min-w-0" style={em(1050)}>
             <p className="text-[3.2cqw] opacity-60">Persona</p>
-            <p className="font-titulo text-[6.5cqw] font-extrabold leading-tight text-chiclete">
-              {persona.titulo}
-            </p>
+            <p className="font-titulo text-[6.5cqw] font-extrabold leading-tight text-chiclete">{persona.titulo}</p>
           </div>
         </div>
 

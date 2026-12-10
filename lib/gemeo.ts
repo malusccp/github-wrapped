@@ -63,6 +63,15 @@ async function montar(gemeo: GitHubUser, minhas: ReturnType<typeof topLinguagens
     }
   }
 
+  // Todas em comum, ordenadas pelo peso somado dos dois lados.
+  const emComum = minhas
+    .flatMap((m) => {
+      const g = deles.find((d) => d.nome === m.nome)
+      return g ? [{ nome: m.nome, peso: m.percentual + g.percentual }] : []
+    })
+    .sort((a, b) => b.peso - a.peso)
+    .map((x) => x.nome)
+
   // Dica: a linguagem mais usada pelo outro eu que você nunca usou.
   const usadas = new Set(minhas.map((m) => m.nome))
   const d = deles.find((x) => !usadas.has(x.nome))
@@ -74,6 +83,7 @@ async function montar(gemeo: GitHubUser, minhas: ReturnType<typeof topLinguagens
     seguidores: gemeo.followers,
     estrelas: totalEstrelas(reposDele),
     comum,
+    emComum,
     dica: d ? { nome: d.nome, percentual: d.percentual } : null,
   }
 }
