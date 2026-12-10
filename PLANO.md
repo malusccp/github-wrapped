@@ -238,6 +238,18 @@ Decisões / problemas:
 - `POST /api/wrapped/[usuario]/view` → chama a função `increment_views` (RPC) e `revalidateTag('ranking', 'max')` (`updateTag` não funciona em Route Handler).
 - O player chama o POST uma vez ao abrir a primeira tela.
 
+Feito:
+- [x] `app/api/wrapped/[usuario]/route.ts` (GET): devolve username, ano, visualizações, reações, data de atualização e os dados calculados. `400` para nome inválido, `404` se não existe Wrapped. Usa as mesmas funções cacheadas das páginas.
+- [x] `app/api/wrapped/[usuario]/view/route.ts` (POST): valida, confere se o Wrapped existe (`404` se não), soma 1 com a RPC `increment_views` e chama `revalidateTag('ranking', 'max')`.
+- [x] `Player.tsx`: componente `ContarVisualizacao` faz o POST quando o player abre. Como o player fica no layout `(player)`, ele não remonta entre telas; o `sessionStorage` evita contar de novo ao recarregar na mesma aba.
+- [x] `lib/validacao.ts`: a regra do nome de usuário saiu de `actions.ts` para ser usada também nas rotas (um arquivo `'use server'` só pode exportar funções async).
+- Testado com `curl`: GET 200/404/400, POST 200/404 e GET no `/view` → 405 (só o método exportado existe). No navegador: abrir o player, trocar de tela e recarregar gerou **um** POST só; o banco ficou com 1 visualização e o ranking mostrou o número novo; `npm run build` (as duas rotas são `ƒ`, dinâmicas).
+
+Decisões / observações:
+- `RouteContext<'/api/wrapped/[usuario]'>` tipa o `params` da rota, que também é uma Promise.
+- `revalidateTag(…, 'max')` marca o ranking como velho: a próxima visita ainda pode receber a versão anterior enquanto a nova é gerada por trás. Para uma contagem de visualizações isso é aceitável.
+- Pasta estática ganha da dinâmica: `/api` e `/ranking` vêm antes de `/[usuario]`. Um usuário do GitHub chamado "api" ou "ranking" não teria página (limitação conhecida).
+
 **O que aprendi:**
 
 ---

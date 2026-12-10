@@ -4,6 +4,7 @@ import { updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { gerarESalvar } from './gerar'
 import { anoEm } from './metrics'
+import { USUARIO_VALIDO } from './validacao'
 import { addReaction, getWrapped } from './wrapped'
 import type { TipoReacao } from './types'
 
@@ -15,9 +16,6 @@ import type { TipoReacao } from './types'
 // formulário, e em caso de erro a pessoa não precisa digitar tudo de novo.
 export type EstadoForm = { erro: string | null; ok: string | null; valor?: string }
 
-// Regras de nome de usuário do GitHub: 1 a 39 caracteres, letras, números e
-// hífen; não começa nem termina com hífen e não tem dois hífens seguidos.
-const USUARIO_VALIDO = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const REACOES: TipoReacao[] = ['fogo', 'palmas', 'uau']
 

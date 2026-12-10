@@ -33,8 +33,33 @@ export function Player({ children }: { children: React.ReactNode }) {
       <Suspense fallback={<div className="h-10" />}>
         <Navegacao />
       </Suspense>
+
+      <Suspense>
+        <ContarVisualizacao />
+      </Suspense>
     </div>
   )
+}
+
+// Registra 1 visualização quando o player abre (POST na API Route).
+// Como o player não remonta entre telas, o efeito roda uma vez por Wrapped.
+// O sessionStorage evita contar de novo ao recarregar a página na mesma aba
+// (e também a segunda execução do efeito que o React faz em desenvolvimento).
+function ContarVisualizacao() {
+  const { usuario } = useParams<Params>()
+
+  useEffect(() => {
+    const chave = `visto:${usuario.toLowerCase()}`
+    if (sessionStorage.getItem(chave)) return
+    sessionStorage.setItem(chave, '1')
+
+    fetch(`/api/wrapped/${encodeURIComponent(usuario)}/view`, { method: 'POST' }).catch(() => {
+      // Falhar em contar uma visualização não deve atrapalhar quem está vendo.
+      sessionStorage.removeItem(chave)
+    })
+  }, [usuario])
+
+  return null
 }
 
 // Saber em qual tela estamos e se o modal de Compartilhar está aberto.
