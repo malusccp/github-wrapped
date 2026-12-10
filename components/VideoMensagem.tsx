@@ -1,67 +1,147 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { EVENTO_DURACAO, EVENTO_PAUSA } from '@/lib/telas'
+import { EVENTO_DURACAO, EVENTO_FIM, EVENTO_PAUSA, EVENTO_SOM } from '@/lib/telas'
+import { Contador } from './Contador'
 
-// Vídeo da linguagem. O navegador só deixa tocar sozinho se estiver mudo,
-// por isso ele começa mudo e tem um botão para ligar o som (o toque no botão
-// conta como gesto da pessoa, e aí o som é permitido).
-// Conversa com o player por eventos de janela:
-// - ao saber a duração, avisa o player (a barra passa a durar o vídeo);
-// - quando o player pausa ou continua, o vídeo acompanha.
-function avisarDuracao(v: HTMLVideoElement) {
-  if (!Number.isFinite(v.duration)) return
-  // Um respiro de 400 ms depois do fim do vídeo antes de passar de tela.
-  window.dispatchEvent(new CustomEvent(EVENTO_DURACAO, { detail: Math.round(v.duration * 1000) + 400 }))
-}
+// Tela "mensagem" com vídeo, em três partes:
+//   1. intro: "alguém tem uma mensagem especial para você…"
+//   2. o vídeo da linguagem (sem legenda; começa mudo, regra dos navegadores)
+//   3. final: "JavaScript foi 88% dos seus repositórios", com 100 quadradinhos
+// Só depois do final a tela avisa o player para avançar (EVENTO_FIM), então o
+// vídeo nunca é cortado. O tempo só corre com o player despausado.
+// O botão de som fica no player (ao lado do pause) e chega aqui por evento.
 
-export function VideoMensagem({ src, rotulo }: { src: string; rotulo: string }) {
-  const ref = useRef<HTMLVideoElement>(null)
-  const [mudo, setMudo] = useState(true)
+const INTRO_MS = 2800
+const FINAL_MS = 4000
+const PASSO_MS = 100
+
+type Fase = 'intro' | 'video' | 'final'
+
+export function VideoMensagem({
+  src,
+  linguagem,
+  percentual,
+  posicao,
+}: {
+  src: string
+  linguagem: string
+  percentual: number
+  posicao: string
+}) {
+  const video = useRef<HTMLVideoElement>(null)
+  const [fase, setFase] = useState<Fase>('intro')
+  const faseRef = useRef<Fase>('intro')
+  const pausado = useRef(false)
+
+  function mudarFase(f: Fase) {
+    faseRef.current = f
+    setFase(f)
+    if (f === 'video') video.current?.play().catch(() => {})
+  }
+
+  // Relógio que só anda com o player despausado: controla o fim da intro e
+  // o fim da parte final.
+  useEffect(() => {
+    let decorrido = 0
+    const timer = setInterval(() => {
+      if (pausado.current) return
+      const f = faseRef.current
+      if (f === 'video') return
+      decorrido += PASSO_MS
+      if (f === 'intro' && decorrido >= INTRO_MS) {
+        decorrido = 0
+        mudarFase('video')
+      } else if (f === 'final' && decorrido >= FINAL_MS) {
+        clearInterval(timer)
+        window.dispatchEvent(new Event(EVENTO_FIM))
+      }
+    }, PASSO_MS)
+    return () => clearInterval(timer)
+  }, [])
+
+  // Pausa e som vindos do player.
+  useEffect(() => {
+    function aoPausar(e: Event) {
+      pausado.current = (e as CustomEvent<boolean>).detail
+      const v = video.current
+      if (!v || faseRef.current !== 'video') return
+      if (pausado.current) v.pause()
+      else v.play().catch(() => {})
+    }
+    function aoMudarSom(e: Event) {
+      const v = video.current
+      if (v) v.muted = (e as CustomEvent<boolean>).detail
+    }
+    window.addEventListener(EVENTO_PAUSA, aoPausar)
+    window.addEventListener(EVENTO_SOM, aoMudarSom)
+    return () => {
+      window.removeEventListener(EVENTO_PAUSA, aoPausar)
+      window.removeEventListener(EVENTO_SOM, aoMudarSom)
+    }
+  }, [])
 
   // Se o vídeo já carregou antes de o React ligar o onLoadedMetadata
   // (página aberta direto, vídeo em cache), avisa a duração aqui.
   useEffect(() => {
-    if (ref.current && ref.current.readyState >= 1) avisarDuracao(ref.current)
-  }, [])
-
-  useEffect(() => {
-    function aoPausar(e: Event) {
-      const v = ref.current
-      if (!v) return
-      if ((e as CustomEvent<boolean>).detail) v.pause()
-      else v.play().catch(() => {})
-    }
-    window.addEventListener(EVENTO_PAUSA, aoPausar)
-    return () => window.removeEventListener(EVENTO_PAUSA, aoPausar)
+    if (video.current && video.current.readyState >= 1) avisarDuracao(video.current)
   }, [])
 
   return (
-    <>
+    <section className="relative h-full overflow-hidden bg-tinta text-creme">
       <video
-        ref={ref}
+        ref={video}
         src={src}
-        aria-label={rotulo}
-        autoPlay
-        muted={mudo}
+        aria-label={`Mensagem em vídeo do ${linguagem}`}
+        muted
         playsInline
         preload="auto"
         onLoadedMetadata={(e) => avisarDuracao(e.currentTarget)}
+        onEnded={() => mudarFase('final')}
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <button
-        type="button"
-        onClick={() => {
-          const v = ref.current
-          if (!v) return
-          v.muted = !mudo
-          setMudo(!mudo)
-          if (v.paused) v.play().catch(() => {})
-        }}
-        className="absolute right-[5cqw] top-[11.5cqw] z-10 rounded-full bg-tinta/80 px-[3.5cqw] py-[1.8cqw] font-mono text-[3.4cqw] font-bold text-creme backdrop-blur hover:bg-tinta"
+
+      {/* 1. Intro, por cima do vídeo (que espera carregado). */}
+      <div
+        className={`absolute inset-0 flex flex-col justify-center gap-[6cqw] bg-eletrico px-[8cqw] transition-opacity duration-700 ${
+          fase === 'intro' ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
       >
-        {mudo ? '🔇 toque para ouvir' : '🔊 som ligado'}
-      </button>
-    </>
+        <span className="animate-carimbo text-[22cqw] leading-none" style={{ '--giro': '-8deg' } as React.CSSProperties}>
+          💌
+        </span>
+        <p className="animate-entrar font-titulo text-[11cqw] font-extrabold leading-[0.92] tracking-[-0.03em]" style={{ animationDelay: '300ms' }}>
+          Alguém tem uma mensagem especial para você…
+        </p>
+      </div>
+
+      {/* 3. Final: a porcentagem em 100 quadradinhos. */}
+      {fase === 'final' && (
+        <div className="animate-entrar absolute inset-0 flex flex-col justify-center bg-tinta/85 px-[8cqw] backdrop-blur-sm">
+          <p className="font-mono text-[3.6cqw] text-limao">&gt; {posicao}</p>
+          <p className="mt-[2cqw] font-titulo text-[13cqw] font-extrabold leading-[0.9] tracking-[-0.03em]">{linguagem}</p>
+          <p className="mt-[3cqw] text-[5cqw] leading-tight">
+            foi <b className="font-mono text-[9cqw] text-limao"><Contador valor={percentual} duracao={1200} />%</b> dos
+            seus repositórios
+          </p>
+          <div aria-hidden className="mt-[7cqw] grid grid-cols-10 gap-[1.2cqw]">
+            {Array.from({ length: 100 }, (_, i) => (
+              <span
+                key={i}
+                className={`animate-acender aspect-square rounded-[0.8cqw] ${i < percentual ? 'bg-limao' : 'bg-creme/10'}`}
+                style={{ animationDelay: `${i * 12}ms` }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
   )
+}
+
+// Duração total da tela para a barra do player: intro + vídeo + final.
+function avisarDuracao(v: HTMLVideoElement) {
+  if (!Number.isFinite(v.duration)) return
+  const ms = INTRO_MS + Math.round(v.duration * 1000) + FINAL_MS
+  window.dispatchEvent(new CustomEvent(EVENTO_DURACAO, { detail: ms }))
 }

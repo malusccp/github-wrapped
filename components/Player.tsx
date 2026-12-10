@@ -3,7 +3,15 @@
 import { Suspense, useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import Link from 'next/link'
 import { useParams, usePathname, useRouter } from 'next/navigation'
-import { DURACAO_TELA_MS, EVENTO_DURACAO, EVENTO_PAUSA, TELAS, indiceDaTela } from '@/lib/telas'
+import {
+  DURACAO_TELA_MS,
+  EVENTO_DURACAO,
+  EVENTO_FIM,
+  EVENTO_PAUSA,
+  EVENTO_SOM,
+  TELAS,
+  indiceDaTela,
+} from '@/lib/telas'
 
 // Player de stories. Fica no layout de [tela], então NÃO remonta ao trocar
 // de tela: só o {children} (a tela) muda, e a barra continua viva.
@@ -97,8 +105,12 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
   const pausado = pausadoPeloUsuario || segurando || modalAberto
 
   // Uma tela com vídeo avisa a duração real; ela vale só para aquela tela.
+  // Nessa tela a barra só mostra o progresso: quem manda avançar é o vídeo,
+  // quando termina (assim ele nunca é cortado no meio).
   const [duracaoDaTela, setDuracaoDaTela] = useState<{ tela: number; ms: number } | null>(null)
-  const duracao = duracaoDaTela?.tela === atual ? duracaoDaTela.ms : DURACAO_TELA_MS
+  const temVideo = duracaoDaTela?.tela === atual
+  const duracao = temVideo && duracaoDaTela ? duracaoDaTela.ms : DURACAO_TELA_MS
+  const [mudo, setMudo] = useState(true)
 
   // A tela é descoberta pela URL no momento do aviso (e não pelo `atual`),
   // porque o vídeo pode carregar antes de o player atualizar o estado.
@@ -106,6 +118,7 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
     function aoReceber(e: Event) {
       const tela = indiceDaTela(window.location.pathname.split('/')[2] ?? '')
       setDuracaoDaTela({ tela, ms: (e as CustomEvent<number>).detail })
+      setMudo(true) // todo vídeo começa mudo
     }
     window.addEventListener(EVENTO_DURACAO, aoReceber)
     return () => window.removeEventListener(EVENTO_DURACAO, aoReceber)
@@ -124,6 +137,21 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
     },
     [router, usuario],
   )
+
+  // A tela com vídeo terminou: agora sim, próxima tela.
+  useEffect(() => {
+    function aoTerminar() {
+      if (indiceDaTela(window.location.pathname.split('/')[2] ?? '') === atual) irPara(atual + 1)
+    }
+    window.addEventListener(EVENTO_FIM, aoTerminar)
+    return () => window.removeEventListener(EVENTO_FIM, aoTerminar)
+  }, [atual, irPara])
+
+  function alternarSom() {
+    const novo = !mudo
+    setMudo(novo)
+    window.dispatchEvent(new CustomEvent(EVENTO_SOM, { detail: novo }))
+  }
 
   // Prefetch da próxima tela: quando o tempo acabar, ela já está carregada.
   useEffect(() => {
@@ -204,9 +232,19 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
           atual={atual}
           pausado={pausado}
           duracao={duracao}
-          onFim={ultima ? undefined : () => irPara(atual + 1)}
+          onFim={ultima || temVideo ? undefined : () => irPara(atual + 1)}
         />
       </div>
+      {temVideo && (
+        <button
+          type="button"
+          onClick={alternarSom}
+          aria-label={mudo ? 'Ligar o som' : 'Desligar o som'}
+          className="w-[6cqw] opacity-80 hover:opacity-100"
+        >
+          {mudo ? <IconeSomDesligado /> : <IconeSomLigado />}
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setPausadoPeloUsuario((p) => !p)}
@@ -283,5 +321,24 @@ function Navegacao() {
         </Link>
       )}
     </nav>
+  )
+}
+
+// Ícones de som (SVG desenhado aqui, sem biblioteca). Usam currentColor.
+function IconeSomLigado() {
+  return (
+    <svg viewBox="0 0 24 24" className="mx-auto h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+      <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+    </svg>
+  )
+}
+
+function IconeSomDesligado() {
+  return (
+    <svg viewBox="0 0 24 24" className="mx-auto h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+      <path d="M17 9l5 6M22 9l-5 6" />
+    </svg>
   )
 }

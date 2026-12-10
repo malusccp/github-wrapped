@@ -31,7 +31,7 @@
 
   /* Animações. Ficam no @theme porque o Tailwind 4 descarta @keyframes que
      nenhuma classe usa. O atraso de cada elemento vem do style (animationDelay). */
-  --animate-encher: encher 7s linear forwards;
+  --animate-encher: encher 9s linear forwards;
   --animate-entrar: entrar 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-carimbo: carimbo 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-acender: acender 0.4s ease-out both;

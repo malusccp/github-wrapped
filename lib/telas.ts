@@ -14,7 +14,7 @@ export const TELAS = [
 ] as const
 
 // Tempo de cada tela no avanço automático do player.
-export const DURACAO_TELA_MS = 7000
+export const DURACAO_TELA_MS = 9000
 
 // Eventos de janela entre o player e uma tela com vídeo (a tela não é filha
 // direta do player no React, então os dois conversam por eventos):
@@ -22,6 +22,10 @@ export const DURACAO_TELA_MS = 7000
 // - o player avisa quando pausa ou continua, e o vídeo acompanha.
 export const EVENTO_DURACAO = 'wrapped:duracao'
 export const EVENTO_PAUSA = 'wrapped:pausa'
+// - a tela com vídeo avisa quando terminou (o player só avança aí);
+// - o player liga ou desliga o som do vídeo (botão ao lado do pause).
+export const EVENTO_FIM = 'wrapped:fim'
+export const EVENTO_SOM = 'wrapped:som'
 
 export type SlugTela = (typeof TELAS)[number]['slug']
 
