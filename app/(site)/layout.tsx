@@ -2,20 +2,27 @@ import Link from 'next/link'
 
 // Layout do route group (site). O "(site)" organiza as pastas mas não aparece
 // na URL: app/(site)/ranking/page.tsx continua sendo /ranking.
-// Tudo que está dentro do grupo ganha este cabeçalho.
+// Tudo que está dentro do grupo ganha este cabeçalho (o player de stories
+// fica em tela cheia por cima dele).
 export default function SiteLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
-      <header className="flex items-center justify-between px-6 py-4 text-sm">
-        <Link href="/" className="font-semibold tracking-tight">
-          GitHub <span className="text-fuchsia-400">Wrapped</span>
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5 font-mono text-sm">
+        <Link href="/" className="flex items-center gap-2 font-bold">
+          <span aria-hidden className="grid grid-cols-2 gap-[2px]">
+            <span className="h-2 w-2 rounded-[2px] bg-limao" />
+            <span className="h-2 w-2 rounded-[2px] bg-limao/40" />
+            <span className="h-2 w-2 rounded-[2px] bg-limao/70" />
+            <span className="h-2 w-2 rounded-[2px] bg-limao" />
+          </span>
+          github_wrapped
         </Link>
-        <nav className="flex gap-4 text-neutral-400">
-          <Link href="/" className="hover:text-white">
-            Início
+        <nav className="flex gap-5 text-creme/60">
+          <Link href="/" className="hover:text-limao">
+            início
           </Link>
-          <Link href="/ranking" className="hover:text-white">
-            Ranking
+          <Link href="/ranking" className="hover:text-limao">
+            ranking
           </Link>
         </nav>
       </header>

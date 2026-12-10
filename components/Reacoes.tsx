@@ -26,10 +26,10 @@ export function Reacoes({
   const [estado, acao, pendente] = useActionState(reagir, INICIAL)
 
   return (
-    <form action={acao} className="flex flex-col gap-2">
+    <form action={acao} className="flex flex-col gap-[1.5cqw]">
       <input type="hidden" name="wrappedId" value={wrappedId} />
       <input type="hidden" name="usuario" value={usuario} />
-      <div className="flex gap-2">
+      <div className="grid grid-cols-3 gap-[2cqw]">
         {BOTOES.map((b) => (
           <button
             key={b.tipo}
@@ -38,16 +38,16 @@ export function Reacoes({
             value={b.tipo}
             disabled={pendente}
             aria-label={`Reagir com ${b.nome}`}
-            className={`flex items-center gap-1.5 rounded-full px-4 py-2 font-bold transition hover:scale-105 disabled:cursor-wait disabled:opacity-60 ${
-              estado.ultima === b.tipo ? 'bg-white text-purple-800' : 'bg-white/15 hover:bg-white/25'
+            className={`flex items-center justify-center gap-[1.5cqw] rounded-[3cqw] border-[0.5cqw] py-[2cqw] font-mono text-[4.4cqw] font-bold transition hover:scale-105 disabled:cursor-wait disabled:opacity-60 ${
+              estado.ultima === b.tipo ? 'border-limao bg-limao text-tinta' : 'border-creme/30 hover:border-creme'
             }`}
           >
-            <span className="text-xl">{b.emoji}</span>
+            <span className="text-[6cqw]">{b.emoji}</span>
             <span className="tabular-nums">{contagem[b.tipo]}</span>
           </button>
         ))}
       </div>
-      <p aria-live="polite" className="min-h-5 text-xs text-white/70">
+      <p aria-live="polite" className="min-h-[4cqw] font-mono text-[3cqw] opacity-60">
         {pendente
           ? 'Enviando…'
           : estado.erro ?? (estado.ultima ? 'Valeu pela reação!' : 'Reaja a este Wrapped')}

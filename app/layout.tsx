@@ -1,16 +1,23 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Bricolage_Grotesque, JetBrains_Mono, Space_Grotesk } from 'next/font/google'
 import './globals.css'
 
 // next/font baixa a fonte no build e serve do próprio domínio:
 // sem requisição ao Google no navegador e sem "pulo" de layout.
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+// Bricolage Grotesque: títulos de cartaz. Space Grotesk: texto.
+// JetBrains Mono: números e o "terminal".
+const titulo = Bricolage_Grotesque({
+  variable: '--font-titulo',
   subsets: ['latin'],
 })
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const texto = Space_Grotesk({
+  variable: '--font-texto',
+  subsets: ['latin'],
+})
+
+const mono = JetBrains_Mono({
+  variable: '--font-mono-dev',
   subsets: ['latin'],
 })
 
@@ -28,9 +35,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${titulo.variable} ${texto.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="grao flex min-h-full flex-col">{children}</body>
     </html>
   )
 }

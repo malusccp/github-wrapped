@@ -15,20 +15,23 @@ export const metadata: Metadata = { title: 'Ranking' }
 // Wrappeds novos invalidam a tag; visualizações (Etapa 8) também.
 export default function RankingPage() {
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
-      <h1 className="text-4xl font-black tracking-tight">Ranking</h1>
-      <p className="mt-2 text-neutral-400">Wrappeds mais vistos e mais reagidos.</p>
+    <main className="mx-auto w-full max-w-5xl flex-1 px-6 pb-16 pt-6">
+      <p className="font-mono text-sm text-limao">&gt; ranking</p>
+      <h1 className="mt-2 font-titulo text-6xl font-extrabold leading-[0.9] tracking-[-0.04em]">
+        Quem mais <span className="text-limao">brilhou.</span>
+      </h1>
+      <p className="mt-3 text-creme/60">Wrappeds mais vistos e mais reagidos.</p>
 
-      <div className="mt-10 grid gap-10 md:grid-cols-2">
+      <div className="mt-10 grid gap-12 md:grid-cols-2">
         <section className="flex flex-col gap-4">
-          <h2 className="text-xl font-bold">👀 Mais vistos</h2>
+          <h2 className="border-b-2 border-creme pb-2 font-titulo text-3xl font-extrabold tracking-tight">👀 Mais vistos</h2>
           <Suspense fallback={<ListaEsqueleto linhas={10} />}>
             <MaisVistos />
           </Suspense>
         </section>
 
         <section className="flex flex-col gap-4">
-          <h2 className="text-xl font-bold">🔥 Mais reagidos</h2>
+          <h2 className="border-b-2 border-creme pb-2 font-titulo text-3xl font-extrabold tracking-tight">🔥 Mais reagidos</h2>
           <Suspense fallback={<ListaEsqueleto linhas={10} />}>
             <MaisReagidos />
           </Suspense>

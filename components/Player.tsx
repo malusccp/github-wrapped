@@ -18,21 +18,34 @@ export function Player({ children }: { children: React.ReactNode }) {
   const area = useRef<HTMLDivElement>(null)
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-6">
-      {/* useParams() lê a URL, que só existe na requisição: com Cache
-          Components precisa de <Suspense>. O fallback (barra vazia) vai no
-          HTML estático. */}
-      <Suspense fallback={<Barra atual={-1} pausado />}>
-        <Controles area={area} />
-      </Suspense>
+    // Tela cheia (fixed) por cima do cabeçalho do site, como os stories no
+    // celular. O modal de Compartilhar usa z-50, então continua por cima.
+    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-black">
+      {/* Coluna do card: a largura é o menor valor entre a tela e o que cabe
+          na altura mantendo 9:16 (sobra espaço para a navegação embaixo). */}
+      <div className="flex w-[min(calc(100vw-1rem),calc((100dvh-4.5rem)*9/16))] flex-col">
+        {/* aspect-[9/16]: o card tem sempre a mesma proporção.
+            @container: as telas usam unidades cqw (% da largura do card),
+            então o texto cresce e diminui junto com o card. */}
+        <div className="@container relative aspect-[9/16] w-full overflow-hidden rounded-[4cqw] shadow-2xl ring-1 ring-creme/15">
+          {/* useParams() lê a URL, que só existe na requisição: com Cache
+              Components precisa de <Suspense>. O fallback (barra vazia) vai
+              no HTML estático. */}
+          <div className="absolute inset-x-0 top-0 z-10 px-[3cqw] pt-[2.5cqw]">
+            <Suspense fallback={<Barra atual={-1} pausado />}>
+              <Controles area={area} />
+            </Suspense>
+          </div>
 
-      <div ref={area} className="flex flex-1 cursor-pointer select-none flex-col">
-        {children}
+          <div ref={area} className="absolute inset-0 cursor-pointer select-none">
+            {children}
+          </div>
+        </div>
+
+        <Suspense fallback={<div className="h-12" />}>
+          <Navegacao />
+        </Suspense>
       </div>
-
-      <Suspense fallback={<div className="h-10" />}>
-        <Navegacao />
-      </Suspense>
 
       <Suspense>
         <ContarVisualizacao />
@@ -165,7 +178,7 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
   }, [area, atual, modalAberto, irPara])
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2 text-[4cqw] mix-blend-difference text-white">
       <div className="flex-1">
         <Barra atual={atual} pausado={pausado} onFim={ultima ? undefined : () => irPara(atual + 1)} />
       </div>
@@ -174,10 +187,13 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
         onClick={() => setPausadoPeloUsuario((p) => !p)}
         disabled={modalAberto}
         aria-label={pausadoPeloUsuario ? 'Continuar' : 'Pausar'}
-        className="w-6 text-sm text-white/70 hover:text-white disabled:opacity-30"
+        className="w-[6cqw] opacity-80 hover:opacity-100 disabled:opacity-30"
       >
         {pausadoPeloUsuario ? '▶' : '❚❚'}
       </button>
+      <Link href={`/${usuario}`} aria-label="Sair dos stories" className="w-[6cqw] text-center opacity-80 hover:opacity-100">
+        ✕
+      </Link>
     </div>
   )
 }
@@ -192,9 +208,9 @@ function Barra({
   onFim?: () => void
 }) {
   return (
-    <div className="flex gap-1.5 py-3" aria-label={`Tela ${atual + 1} de ${TELAS.length}`}>
+    <div className="flex gap-[1cqw] py-[1.5cqw]" aria-label={`Tela ${atual + 1} de ${TELAS.length}`}>
       {TELAS.map((t, i) => (
-        <div key={t.slug} className="h-1 flex-1 overflow-hidden rounded-full bg-white/20">
+        <div key={t.slug} className="h-[0.9cqw] min-h-[3px] flex-1 overflow-hidden rounded-full bg-white/30">
           {i < atual && <div className="h-full w-full bg-white" />}
           {i === atual && (
             <div
@@ -222,11 +238,11 @@ function Navegacao() {
   const proxima = atual < TELAS.length - 1 ? `/${usuario}/${TELAS[atual + 1].slug}` : null
 
   return (
-    <nav className="flex items-center justify-between pt-4 text-sm text-white/70">
+    <nav className="flex h-12 items-center justify-between font-mono text-xs text-creme/60">
       <Link href={anterior} className="rounded-full px-3 py-2 hover:bg-white/10 hover:text-white">
         ‹ {atual === 0 ? 'Capa' : 'Anterior'}
       </Link>
-      <span className="hidden text-xs text-white/40 sm:block">← → navegam · espaço pausa</span>
+      <span className="hidden text-creme/30 sm:block">← → navegam · espaço pausa</span>
       {proxima ? (
         <Link href={proxima} className="rounded-full px-3 py-2 hover:bg-white/10 hover:text-white">
           Próxima ›

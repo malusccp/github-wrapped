@@ -18,17 +18,23 @@ export function ListaWrappeds({
   numerada?: boolean
   vazio?: string
 }) {
-  if (itens.length === 0) return <p className="text-sm text-neutral-500">{vazio}</p>
+  if (itens.length === 0) return <p className="font-mono text-sm text-creme/50">{vazio}</p>
 
+  // Cada item é um "ingresso": número à esquerda, picote tracejado e o resto.
   return (
     <ol className="flex flex-col gap-2">
       {itens.map((item, i) => (
         <li key={`${item.username}-${item.year}`}>
           <Link
             href={`/${item.username}`}
-            className="flex items-center gap-3 rounded-2xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 transition hover:border-fuchsia-500/60 hover:bg-neutral-900"
+            className="group flex items-stretch overflow-hidden rounded-xl bg-creme text-tinta transition hover:-rotate-1 hover:bg-limao"
           >
-            {numerada && <span className="w-6 text-right font-black tabular-nums text-fuchsia-400">{i + 1}</span>}
+            {numerada && (
+              <span className="flex w-14 shrink-0 items-center justify-center border-r-2 border-dashed border-tinta/30 font-titulo text-2xl font-extrabold tabular-nums">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+            )}
+            <span className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`https://github.com/${item.username}.png?size=80`}
@@ -36,10 +42,11 @@ export function ListaWrappeds({
               width={36}
               height={36}
               loading="lazy"
-              className="h-9 w-9 rounded-full bg-neutral-800"
+              className="h-9 w-9 rounded-lg bg-tinta/10"
             />
-            <span className="min-w-0 flex-1 truncate font-semibold">@{item.username}</span>
-            {metrica && <span className="shrink-0 text-sm tabular-nums text-neutral-400">{metrica(item)}</span>}
+            <span className="min-w-0 flex-1 truncate font-bold">@{item.username}</span>
+            {metrica && <span className="shrink-0 font-mono text-xs tabular-nums opacity-60">{metrica(item)}</span>}
+            </span>
           </Link>
         </li>
       ))}
@@ -51,7 +58,7 @@ export function ListaEsqueleto({ linhas = 5 }: { linhas?: number }) {
   return (
     <div role="status" aria-label="Carregando lista" className="flex animate-pulse flex-col gap-2">
       {Array.from({ length: linhas }, (_, i) => (
-        <div key={i} className="h-[62px] rounded-2xl bg-neutral-900" />
+        <div key={i} className="h-[60px] rounded-xl bg-creme/10" />
       ))}
     </div>
   )

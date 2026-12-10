@@ -15,11 +15,15 @@ export function FormGerar({ inicial }: { inicial?: string }) {
   const [estado, acao, pendente] = useActionState(gerarWrapped, INICIAL)
 
   return (
-    <form action={acao} className="flex w-full max-w-md flex-col gap-3">
-      <div className="flex gap-2 rounded-full border border-neutral-700 bg-neutral-900 p-1.5 focus-within:border-fuchsia-500">
+    <form action={acao} className="flex w-full max-w-md flex-col gap-2">
+      {/* Campo com cara de terminal: "$ wrapped" antes do que a pessoa digita. */}
+      <div className="flex items-center gap-2 rounded-xl border-2 border-creme/25 bg-black/40 p-1.5 pl-4 font-mono focus-within:border-limao">
         <label htmlFor="usuario" className="sr-only">
           Usuário do GitHub
         </label>
+        <span aria-hidden className="shrink-0 text-limao">
+          $ wrapped
+        </span>
         <input
           id="usuario"
           name="usuario"
@@ -29,19 +33,19 @@ export function FormGerar({ inicial }: { inicial?: string }) {
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="usuário do GitHub"
+          placeholder="seu-usuario"
           disabled={pendente}
-          className="min-w-0 flex-1 bg-transparent px-4 text-lg outline-none placeholder:text-neutral-500"
+          className="min-w-0 flex-1 bg-transparent py-2 text-lg caret-limao outline-none placeholder:text-creme/30"
         />
         <button
           type="submit"
           disabled={pendente}
-          className="rounded-full bg-fuchsia-500 px-6 py-3 font-bold text-white transition hover:bg-fuchsia-400 disabled:cursor-wait disabled:opacity-60"
+          className="shrink-0 rounded-lg bg-limao px-4 py-2.5 font-bold text-tinta transition hover:bg-creme disabled:cursor-wait disabled:opacity-60"
         >
-          {pendente ? 'Gerando…' : 'Gerar Wrapped'}
+          {pendente ? 'gerando…' : 'gerar ↵'}
         </button>
       </div>
-      <p aria-live="polite" className="min-h-6 text-sm text-red-400">
+      <p aria-live="polite" className="min-h-6 font-mono text-sm text-laranja">
         {estado.erro}
       </p>
     </form>
@@ -64,11 +68,11 @@ export function BotaoAtualizar({ usuario }: { usuario: string }) {
       <button
         type="submit"
         disabled={pendente}
-        className="rounded-full border border-white/40 px-5 py-2 text-sm font-semibold text-white/90 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+        className="rounded-full border-2 border-current px-4 py-1.5 font-mono text-xs font-bold opacity-80 hover:opacity-100 disabled:cursor-wait disabled:opacity-50"
       >
-        {pendente ? 'Buscando no GitHub…' : '↻ Atualizar dados'}
+        {pendente ? 'buscando no GitHub…' : '↻ atualizar dados'}
       </button>
-      <p aria-live="polite" className={`text-xs ${estado.erro ? 'text-red-200' : 'text-white/80'}`}>
+      <p aria-live="polite" className="font-mono text-xs opacity-80">
         {estado.erro ?? estado.ok}
       </p>
     </form>

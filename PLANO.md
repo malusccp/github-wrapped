@@ -262,6 +262,15 @@ Decisões / observações:
 - `/ranking` com mais vistos e mais reagidos.
 - Bônus fácil: `next/image` com `avatars.githubusercontent.com` em `remotePatterns`.
 
+Redesign "cartaz de dev" (em teste no branch `redesign-cartaz`; a versão anterior continua no `main`):
+- [x] Fontes com `next/font`: Bricolage Grotesque (títulos), Space Grotesk (texto) e JetBrains Mono (números e "terminal").
+- [x] Paleta de cores chapadas, uma combinação por tela, granulado por cima e os quadradinhos do gráfico de contribuições como motivo gráfico (`components/cartaz.tsx`).
+- [x] Player em tela cheia e card sempre em **9:16** (`aspect-[9/16]`, largura limitada pela altura da tela). As telas medem tudo em `cqw` (container query), então o conteúdo escala junto com o card.
+- [x] Revelação em etapas só com CSS (atraso por peça), números contando (`Contador`), quiz na tela Novidades (`Quiz`), carta que vira na Persona, mapa de intensidade no Ritmo, "capa de disco" no Destaque e pôster no Resumo.
+- [x] Home com o ano em quadradinhos e campo em estilo terminal; capa como "presente"; listas como ingressos.
+- Problema: o Turbopack continuou servindo um `@keyframes` antigo mesmo depois de reiniciar o `npm run dev`. Foi preciso apagar a pasta `.next` (cache em disco).
+- Problema: a animação mudava `opacity` e, com `fill-mode: both`, apagava a intensidade de cada quadradinho (vinda do `style`). A animação passou a mexer só em `transform`.
+
 **O que aprendi:**
 
 ---

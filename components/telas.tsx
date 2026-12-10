@@ -1,28 +1,19 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { getReactionCounts } from '@/lib/wrapped'
-import type { ChavePersona, WrappedRow } from '@/lib/types'
+import type { ChavePersona, Faixa, WrappedRow } from '@/lib/types'
 import { Reacoes } from './Reacoes'
+import { Contador } from './Contador'
+import { Quiz } from './Quiz'
+import { Adesivo, Cartaz, Etiqueta, Nota, Quadradinhos, Titulo, em } from './cartaz'
 
-// As 5 telas da retrospectiva. São Server Components: só recebem os dados
-// já salvos no banco e devolvem HTML. A única parte interativa é o formulário
-// de reações do Resumo (Reacoes, Client Component).
+// As telas da retrospectiva, no estilo "cartaz de dev".
+// São Server Components: recebem os dados já salvos no banco. As partes que
+// se mexem com JavaScript são pequenas ilhas de cliente (Contador, Quiz,
+// Reacoes); o resto das animações é CSS, revelado em etapas pelo atraso.
+// Cada tela preenche o card 9:16 do player e mede tudo em cqw.
 
 const fmt = new Intl.NumberFormat('pt-BR')
-
-function Card({ cor, children }: { cor: string; children: React.ReactNode }) {
-  return (
-    <section
-      className={`flex flex-1 flex-col justify-center gap-6 rounded-3xl bg-gradient-to-br p-8 shadow-2xl ${cor}`}
-    >
-      {children}
-    </section>
-  )
-}
-
-function Rotulo({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm font-semibold uppercase tracking-[0.25em] text-white/70">{children}</p>
-}
 
 const fmtData = new Intl.DateTimeFormat('pt-BR', {
   day: 'numeric',
@@ -30,259 +21,434 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 })
 
+// ---------------------------------------------------------------- Novidades
+
+// Duas respostas erradas, diferentes da certa e entre si, sempre as mesmas
+// para o mesmo número (servidor e navegador precisam concordar).
+function opcoesDoQuiz(certa: number) {
+  const opcoes = new Set([certa, certa + Math.max(2, Math.round(certa * 0.5) + 1)])
+  opcoes.add(Math.max(0, certa - Math.max(1, Math.round(certa * 0.4))))
+  let extra = certa + 1
+  while (opcoes.size < 3) opcoes.add(extra++)
+  return [...opcoes].sort((a, b) => a - b)
+}
+
 export function TelaNovidades({ wrapped }: { wrapped: WrappedRow }) {
   const { novidades } = wrapped.data
   return (
-    <Card cor="from-violet-600 via-fuchsia-600 to-pink-600">
-      <Rotulo>Novidades de {novidades.ano}</Rotulo>
+    <Cartaz fundo="bg-limao" tinta="text-tinta">
+      <Etiqueta>novidades_{novidades.ano}</Etiqueta>
+
       {novidades.criados === 0 ? (
-        <h2 className="text-3xl font-black">
-          Nenhum repositório novo em {novidades.ano}. Foi o ano de cuidar dos que já existiam.
-        </h2>
+        <div className="mt-[8cqw] flex flex-col gap-[6cqw]">
+          <Titulo atraso={200}>Nenhum repositório novo em {novidades.ano}.</Titulo>
+          <Adesivo atraso={1200} giro={-4} className="self-start bg-tinta text-limao">
+            ano de cuidar dos antigos
+          </Adesivo>
+        </div>
       ) : (
-        <>
-          <div>
-            <p className="text-7xl font-black tabular-nums">{novidades.criados}</p>
-            <p className="text-xl text-white/80">
-              {novidades.criados === 1 ? 'repositório novo' : 'repositórios novos'} em {novidades.ano}
-            </p>
-          </div>
-          {novidades.primeiro && (
-            <p className="text-lg">
-              O primeiro foi <b className="text-yellow-300">{novidades.primeiro.nome}</b>, em{' '}
-              {fmtData.format(new Date(novidades.primeiro.criadoEm))}.
-            </p>
-          )}
-          {novidades.recentes.length > 0 && (
-            <div>
-              <p className="mb-2 text-sm uppercase tracking-widest text-white/60">Mais recentes</p>
-              <ul className="flex flex-col gap-2">
-                {novidades.recentes.map((r) => (
-                  <li key={r.nome}>
-                    <a
-                      href={r.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex justify-between gap-3 rounded-xl bg-white/15 px-4 py-2 hover:bg-white/25"
-                    >
-                      <span className="truncate font-semibold">{r.nome}</span>
-                      <span className="shrink-0 text-white/70">{r.linguagem ?? '—'}</span>
-                    </a>
-                  </li>
+        <div className="mt-[6cqw] flex flex-col gap-[6cqw]">
+          <Titulo atraso={200} tamanho="text-[9.5cqw]">
+            Quantos repositórios você criou em {novidades.ano}?
+          </Titulo>
+          <div className="animate-entrar" style={em(700)}>
+            <Quiz certa={novidades.criados} opcoes={opcoesDoQuiz(novidades.criados)}>
+              <p className="font-titulo text-[20cqw] font-extrabold leading-none tracking-tight">
+                {novidades.criados}
+              </p>
+              {novidades.primeiro && (
+                <p className="mt-[2cqw] text-[4.4cqw] leading-snug">
+                  O primeiro foi <b>{novidades.primeiro.nome}</b>, em{' '}
+                  {fmtData.format(new Date(novidades.primeiro.criadoEm))}.
+                </p>
+              )}
+              <div className="mt-[3cqw] flex flex-wrap gap-[2cqw]">
+                {novidades.recentes.slice(0, 3).map((r, i) => (
+                  <Adesivo key={r.nome} atraso={300 + i * 250} giro={i % 2 ? 4 : -3} className="max-w-full truncate normal-case">
+                    {r.nome}
+                  </Adesivo>
                 ))}
-              </ul>
-            </div>
-          )}
-        </>
+              </div>
+            </Quiz>
+          </div>
+        </div>
       )}
-      <p className="text-sm text-white/60">Repositórios próprios criados no ano (forks não contam).</p>
-    </Card>
+
+      <Nota atraso={1500}>Repositórios próprios criados no ano. Forks não contam.</Nota>
+    </Cartaz>
   )
 }
 
-const NOMES_CATEGORIA: Record<ChavePersona, string> = {
-  commits: 'Pushes',
-  pullRequests: 'Pull requests',
-  issues: 'Issues',
-  estrelas: 'Estrelas e forks',
-  projetos: 'Criações',
+// ----------------------------------------------------------------- Números
+
+function comparacaoRepos(n: number) {
+  const horas = (n * 3.5) / 60
+  if (horas < 1) return `Se cada um fosse uma música, daria uma playlist de ${Math.round(n * 3.5)} minutos.`
+  return `Se cada um fosse uma música, daria uma playlist de ${fmt.format(Math.round(horas))} ${
+    Math.round(horas) === 1 ? 'hora' : 'horas'
+  }.`
 }
 
-export function TelaPersona({ wrapped }: { wrapped: WrappedRow }) {
-  const { persona } = wrapped.data
-  const categorias = (Object.keys(persona.porCategoria) as ChavePersona[]).sort(
-    (a, b) => persona.porCategoria[b] - persona.porCategoria[a],
-  )
-  const max = Math.max(1, ...Object.values(persona.porCategoria))
-  return (
-    <Card cor="from-lime-500 via-emerald-600 to-cyan-700">
-      <Rotulo>Sua persona dev</Rotulo>
-      <div>
-        <p className="text-lg text-white/80">Você é…</p>
-        <h2 className="text-5xl font-black leading-tight">{persona.titulo}</h2>
-      </div>
-      <p className="text-lg text-white/90">{persona.descricao}</p>
-      {persona.chave && (
-        <ul className="flex flex-col gap-2">
-          {categorias.map((c) => (
-            <li key={c} className={c === persona.chave ? 'font-bold' : 'text-white/80'}>
-              <div className="flex justify-between text-sm">
-                <span>{NOMES_CATEGORIA[c]}</span>
-                <span className="tabular-nums">{persona.porCategoria[c]}</span>
-              </div>
-              <div className="mt-1 h-2 rounded-full bg-white/20">
-                <div
-                  className="h-full rounded-full bg-white"
-                  style={{ width: `${(persona.porCategoria[c] / max) * 100}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-sm text-white/60">
-        Pelo tipo de atividade pública dos últimos 30 dias ({persona.totalEventos} eventos).
-      </p>
-    </Card>
-  )
+function comparacaoSeguidores(n: number) {
+  if (n === 0) return 'Ainda dá para ter uma conversa particular por aqui.'
+  if (n <= 44) return 'Cabe todo mundo num ônibus. Bora de excursão?'
+  return `Daria para lotar ${fmt.format(Math.floor(n / 44))} ônibus de excursão.`
+}
+
+function comparacaoEstrelas(n: number) {
+  const maracana = 78_000
+  if (n >= maracana) return `Isso lota ${fmt.format(Math.floor(n / maracana))} Maracanã${n >= maracana * 2 ? 's' : ''}.`
+  if (n >= 780) return `Daria para encher ${Math.floor((n / maracana) * 100)}% do Maracanã.`
+  if (n === 0) return 'A primeira estrela está logo ali.'
+  return 'Cada uma é alguém que curtiu o seu código.'
 }
 
 export function TelaNumeros({ wrapped }: { wrapped: WrappedRow }) {
   const { numeros } = wrapped.data
   const itens = [
-    { valor: numeros.repositorios, nome: 'repositórios públicos' },
-    { valor: numeros.seguidores, nome: 'seguidores' },
-    { valor: numeros.estrelas, nome: 'estrelas recebidas' },
+    { valor: numeros.repositorios, nome: 'repositórios', frase: comparacaoRepos(numeros.repositorios) },
+    { valor: numeros.seguidores, nome: 'seguidores', frase: comparacaoSeguidores(numeros.seguidores) },
+    { valor: numeros.estrelas, nome: 'estrelas', frase: comparacaoEstrelas(numeros.estrelas) },
   ]
   return (
-    <Card cor="from-fuchsia-600 to-purple-800">
-      <Rotulo>Números do ano</Rotulo>
-      {itens.map((i) => (
-        <div key={i.nome}>
-          <p className="text-6xl font-black tabular-nums">{fmt.format(i.valor)}</p>
-          <p className="text-lg text-white/80">{i.nome}</p>
-        </div>
-      ))}
-    </Card>
+    <Cartaz fundo="bg-laranja" tinta="text-marinho">
+      <Etiqueta>numeros_do_ano</Etiqueta>
+      <div className="mt-[5cqw] flex flex-col gap-[6cqw]">
+        {itens.map((item, i) => (
+          <div key={item.nome} className="animate-entrar border-t-[0.6cqw] border-current pt-[2cqw]" style={em(300 + i * 1500)}>
+            <div className="flex items-baseline justify-between gap-[2cqw]">
+              <p className="font-mono text-[15cqw] font-extrabold leading-none tracking-tighter">
+                <Contador valor={item.valor} atraso={300 + i * 1500} />
+              </p>
+              <p className="font-titulo text-[5.5cqw] font-bold">{item.nome}</p>
+            </div>
+            <p className="mt-[1.5cqw] text-[4cqw] leading-snug">{item.frase}</p>
+          </div>
+        ))}
+      </div>
+      <Quadradinhos colunas={12} linhas={3} semente={3} cor="bg-marinho" atraso={4600} className="mt-auto" />
+    </Cartaz>
   )
 }
+
+// -------------------------------------------------------------- Linguagens
 
 export function TelaLinguagens({ wrapped }: { wrapped: WrappedRow }) {
   const { linguagens } = wrapped.data
   return (
-    <Card cor="from-emerald-600 to-teal-800">
-      <Rotulo>Linguagens</Rotulo>
+    <Cartaz fundo="bg-eletrico" tinta="text-creme">
+      <Etiqueta>linguagens</Etiqueta>
       {linguagens.length === 0 ? (
-        <p className="text-2xl font-bold">Nenhum repositório com linguagem definida.</p>
+        <Titulo atraso={200} className="mt-[8cqw]">
+          Nenhum repositório com linguagem definida.
+        </Titulo>
       ) : (
         <>
-          <h2 className="text-3xl font-black">
-            Sua linguagem nº 1 foi <span className="text-yellow-300">{linguagens[0].nome}</span>
-          </h2>
-          <ol className="flex flex-col gap-3">
+          <Titulo atraso={200} tamanho="text-[8cqw]" className="mt-[5cqw]">
+            E a linguagem que mais apareceu foi…
+          </Titulo>
+          <p
+            className="animate-carimbo mt-[4cqw] self-start break-all font-titulo text-[17cqw] font-extrabold leading-none tracking-tight text-limao"
+            style={em(2600, { '--giro': '-3deg' } as React.CSSProperties)}
+          >
+            {linguagens[0].nome}
+          </p>
+          <ol className="mt-[7cqw] flex flex-col gap-[3cqw]">
             {linguagens.map((l, i) => (
-              <li key={l.nome}>
-                <div className="flex justify-between text-lg font-semibold">
+              <li key={l.nome} className="animate-entrar" style={em(600 + i * 200)}>
+                <div className="flex justify-between font-mono text-[3.8cqw]">
                   <span>
-                    {i + 1}. {l.nome}
+                    {String(i + 1).padStart(2, '0')} {l.nome}
                   </span>
-                  <span className="tabular-nums text-white/80">{l.percentual}%</span>
+                  <span className="tabular-nums">{l.percentual}%</span>
                 </div>
-                <div className="mt-1 h-2 rounded-full bg-white/20">
-                  <div className="h-full rounded-full bg-white" style={{ width: `${l.percentual}%` }} />
+                <div className="mt-[1cqw] h-[2.4cqw] bg-creme/15">
+                  <div
+                    className={`animate-crescer h-full origin-left ${i === 0 ? 'bg-limao' : 'bg-creme'}`}
+                    style={em(700 + i * 200, { width: `${Math.max(2, l.percentual)}%` })}
+                  />
                 </div>
               </li>
             ))}
           </ol>
-          <p className="text-sm text-white/60">Pela linguagem principal de cada repositório (sem forks).</p>
+          <Nota atraso={3200}>Pela linguagem principal de cada repositório, sem forks.</Nota>
         </>
       )}
-    </Card>
+    </Cartaz>
   )
+}
+
+// ---------------------------------------------------------------- Destaque
+
+// Cor da "capa do disco" a partir do nome da linguagem (sempre a mesma).
+function matiz(texto: string) {
+  let h = 0
+  for (const c of texto) h = (h * 31 + c.charCodeAt(0)) % 360
+  return h
 }
 
 export function TelaDestaque({ wrapped }: { wrapped: WrappedRow }) {
   const { destaque } = wrapped.data
   return (
-    <Card cor="from-amber-500 to-orange-700">
-      <Rotulo>Repositório destaque</Rotulo>
+    <Cartaz fundo="bg-creme" tinta="text-tinta">
+      <Etiqueta>repositorio_destaque</Etiqueta>
       {!destaque ? (
-        <p className="text-2xl font-bold">Nenhum repositório próprio ainda.</p>
+        <Titulo atraso={200} className="mt-[8cqw]">
+          Nenhum repositório próprio ainda.
+        </Titulo>
       ) : (
         <>
-          <h2 className="break-words text-4xl font-black">{destaque.nome}</h2>
-          {destaque.descricao && <p className="text-lg text-white/90">{destaque.descricao}</p>}
-          <p className="text-5xl font-black tabular-nums">
-            ★ {fmt.format(destaque.estrelas)}
+          <p className="animate-entrar mt-[3cqw] text-[4.4cqw]" style={em(200)}>
+            O hit do ano, com mais estrelas:
           </p>
-          <a
-            href={destaque.url}
-            target="_blank"
-            rel="noreferrer"
-            className="self-start rounded-full bg-white/20 px-5 py-2 font-semibold hover:bg-white/30"
+          {/* "Capa de disco" gerada: cor da linguagem, quadradinhos e o nome. */}
+          <div
+            className="animate-acender relative mt-[4cqw] aspect-square w-[78cqw] self-center overflow-hidden rounded-[2cqw] p-[5cqw] text-tinta shadow-[2cqw_2cqw_0_0_#121117]"
+            style={em(500, { backgroundColor: `hsl(${matiz(destaque.linguagem ?? destaque.nome)} 85% 62%)` })}
           >
-            Ver no GitHub ↗
-          </a>
+            <Quadradinhos colunas={9} linhas={4} semente={matiz(destaque.nome)} cor="bg-tinta" atraso={900} />
+            <p className="absolute inset-x-[5cqw] bottom-[5cqw] break-words font-titulo text-[10cqw] font-extrabold leading-[0.95] tracking-tight">
+              {destaque.nome}
+            </p>
+            <span className="absolute right-[5cqw] top-[24cqw] rounded-full bg-tinta px-[2.5cqw] py-[1cqw] font-mono text-[3cqw] text-creme">
+              {destaque.linguagem ?? 'sem linguagem'}
+            </span>
+          </div>
+          <div className="animate-entrar mt-[5cqw] flex items-baseline justify-between" style={em(1500)}>
+            <p className="font-mono text-[9cqw] font-extrabold leading-none">
+              ★ <Contador valor={destaque.estrelas} atraso={1500} />
+            </p>
+            <a
+              href={destaque.url}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-tinta px-[4cqw] py-[2cqw] font-mono text-[3.4cqw] text-creme hover:bg-vermelho"
+            >
+              ouvir no GitHub ↗
+            </a>
+          </div>
+          {destaque.descricao && (
+            <p className="animate-entrar mt-[3cqw] line-clamp-2 text-[4cqw] leading-snug opacity-80" style={em(2000)}>
+              {destaque.descricao}
+            </p>
+          )}
         </>
       )}
-    </Card>
+    </Cartaz>
   )
 }
 
-const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+// ------------------------------------------------------------------- Ritmo
+
+const DIAS_CURTOS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const FAIXAS: Faixa[] = ['Madrugada', 'Manhã', 'Tarde', 'Noite']
+
+const SELO_DA_FAIXA: Record<Faixa, { emoji: string; nome: string }> = {
+  Madrugada: { emoji: '🦉', nome: 'Coruja da madrugada' },
+  Manhã: { emoji: '🌅', nome: 'Gente da manhã' },
+  Tarde: { emoji: '☕', nome: 'Turno da tarde' },
+  Noite: { emoji: '🌙', nome: 'Ser da noite' },
+}
+
+// Intensidade como no gráfico de contribuições: 4 tons a partir do máximo.
+function tom(n: number, max: number) {
+  if (n === 0) return 0.1
+  const p = n / max
+  return p < 0.25 ? 0.3 : p < 0.5 ? 0.5 : p < 0.75 ? 0.75 : 1
+}
 
 export function TelaRitmo({ wrapped }: { wrapped: WrappedRow }) {
   const { ritmo } = wrapped.data
-  const max = Math.max(1, ...ritmo.porDia)
+  const maxDia = Math.max(1, ...ritmo.porDia)
+  const maxFaixa = Math.max(1, ...Object.values(ritmo.porFaixa))
+  const selo = ritmo.faixaMaisAtiva ? SELO_DA_FAIXA[ritmo.faixaMaisAtiva] : null
+
   return (
-    <Card cor="from-sky-600 to-indigo-800">
-      <Rotulo>Ritmo</Rotulo>
-      {ritmo.totalEventos === 0 ? (
-        <p className="text-2xl font-bold">Nenhuma atividade pública nos últimos 30 dias.</p>
+    <Cartaz fundo="bg-marinho" tinta="text-creme">
+      <Etiqueta>ritmo</Etiqueta>
+      {ritmo.totalEventos === 0 || !selo ? (
+        <Titulo atraso={200} className="mt-[8cqw]">
+          Nenhuma atividade pública nos últimos 30 dias.
+        </Titulo>
       ) : (
         <>
-          <h2 className="text-3xl font-black">
-            Você codou mais às <span className="text-yellow-300">{ritmo.diaMaisAtivo}s</span>, de{' '}
-            <span className="text-yellow-300">{ritmo.faixaMaisAtiva?.toLowerCase()}</span>
-          </h2>
-          <div className="flex h-32 items-end gap-2">
-            {ritmo.porDia.map((n, i) => (
-              <div key={i} className="flex h-full flex-1 flex-col items-center gap-1">
-                <div className="flex w-full flex-1 items-end">
-                  <div
-                    className="w-full rounded-t bg-white/80"
-                    style={{ height: `${Math.max(2, (n / max) * 100)}%` }}
+          <p className="animate-entrar mt-[4cqw] text-[4.6cqw]" style={em(200)}>
+            Pelo seu horário, você é…
+          </p>
+          <p className="animate-carimbo mt-[2cqw] text-[16cqw] leading-none" style={em(900, { '--giro': '0deg' } as React.CSSProperties)}>
+            {selo.emoji}
+          </p>
+          <Titulo atraso={1100} tamanho="text-[11cqw]" className="text-limao">
+            {selo.nome}
+          </Titulo>
+
+          <div className="mt-[7cqw] flex flex-col gap-[2cqw]">
+            <p className="animate-entrar font-mono text-[3.4cqw] opacity-70" style={em(1800)}>
+              dia favorito: <b className="text-limao">{ritmo.diaMaisAtivo?.toLowerCase()}</b>
+            </p>
+            <div className="grid grid-cols-7 gap-[1.5cqw]">
+              {ritmo.porDia.map((n, i) => (
+                <div key={i} className="flex flex-col items-center gap-[1cqw]">
+                  <span
+                    className="animate-acender aspect-square w-full rounded-[1.2cqw] bg-limao"
+                    style={em(1900 + i * 80, { opacity: tom(n, maxDia) })}
                     title={`${n} eventos`}
                   />
+                  <span className="font-mono text-[3cqw] opacity-60">{DIAS_CURTOS[i]}</span>
                 </div>
-                <span className="text-xs text-white/70">{DIAS_CURTOS[i]}</span>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            <div className="mt-[3cqw] grid grid-cols-4 gap-[1.5cqw]">
+              {FAIXAS.map((f, i) => (
+                <div key={f} className="flex flex-col gap-[1cqw]">
+                  <span
+                    className="animate-acender h-[9cqw] rounded-[1.2cqw] bg-limao"
+                    style={em(2600 + i * 100, { opacity: tom(ritmo.porFaixa[f], maxFaixa) })}
+                    title={`${ritmo.porFaixa[f]} eventos`}
+                  />
+                  <span className="text-center font-mono text-[2.8cqw] opacity-60">{f.toLowerCase()}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </>
       )}
-      <p className="text-sm text-white/70">
+      <Nota atraso={3000}>
         A API do GitHub só mostra os últimos 30 dias de atividade pública (até 300 eventos). Aqui foram{' '}
-        {ritmo.totalEventos} eventos, no horário de Brasília.
-      </p>
-    </Card>
+        {ritmo.totalEventos}, no horário de Brasília.
+      </Nota>
+    </Cartaz>
   )
 }
 
-export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
-  const { perfil, numeros, linguagens, destaque, ritmo, novidades, persona } = wrapped.data
+// ----------------------------------------------------------------- Persona
+
+const EMOJI_PERSONA: Record<ChavePersona, string> = {
+  commits: '🚂',
+  pullRequests: '🔀',
+  issues: '🐛',
+  estrelas: '⭐',
+  projetos: '🏭',
+}
+
+// Raridade da carta: quanto mais a atividade se concentra em um tipo, mais rara.
+function raridade(fatia: number | null) {
+  if (fatia === null) return 'comum'
+  if (fatia >= 0.7) return 'lendária'
+  if (fatia >= 0.45) return 'épica'
+  return 'rara'
+}
+
+export function TelaPersona({ wrapped }: { wrapped: WrappedRow }) {
+  const { persona } = wrapped.data
+  const fatia =
+    persona.chave && persona.totalEventos > 0 ? persona.porCategoria[persona.chave] / persona.totalEventos : null
+
   return (
-    <Card cor="from-rose-600 via-fuchsia-700 to-indigo-800">
-      <Rotulo>Resumo {wrapped.year}</Rotulo>
-      <div className="flex items-center gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={perfil.avatarUrl} alt="" width={64} height={64} className="h-16 w-16 rounded-full" />
-        <div>
-          <p className="text-2xl font-black">{perfil.nome}</p>
-          <p className="text-white/70">@{perfil.login}</p>
+    <Cartaz fundo="bg-chiclete" tinta="text-tinta">
+      <Etiqueta>persona_dev</Etiqueta>
+      <p className="animate-entrar mt-[3cqw] text-[4.6cqw]" style={em(200)}>
+        Sua carta do ano é…
+      </p>
+
+      {/* Carta que vira: começa de costas (180°) e gira para a frente. */}
+      <div className="mt-[5cqw] self-center [perspective:200cqw]">
+        <div
+          className="animate-virar relative aspect-[5/7] w-[70cqw] [transform-style:preserve-3d]"
+          style={em(1300)}
+        >
+          {/* Costas */}
+          <div className="absolute inset-0 flex items-center justify-center rounded-[4cqw] border-[1cqw] border-tinta bg-marinho [backface-visibility:hidden] [transform:rotateY(180deg)]">
+            <Quadradinhos colunas={7} linhas={9} semente={7} cor="bg-chiclete" className="w-[56cqw]" />
+          </div>
+          {/* Frente */}
+          <div className="absolute inset-0 flex flex-col rounded-[4cqw] border-[1cqw] border-tinta bg-creme p-[5cqw] [backface-visibility:hidden]">
+            <div className="flex justify-between font-mono text-[3cqw] font-bold uppercase">
+              <span>{raridade(fatia)}</span>
+              <span>{wrapped.year}</span>
+            </div>
+            <p className="mt-[4cqw] text-center text-[20cqw] leading-none">
+              {persona.chave ? EMOJI_PERSONA[persona.chave] : '💤'}
+            </p>
+            <p className="mt-[4cqw] text-center font-titulo text-[8cqw] font-extrabold leading-[0.95] tracking-tight">
+              {persona.titulo}
+            </p>
+            <p className="mt-auto text-center text-[3.4cqw] leading-snug">{persona.descricao}</p>
+          </div>
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-4">
-        <Item nome="Repositórios" valor={fmt.format(numeros.repositorios)} />
-        <Item nome="Estrelas" valor={fmt.format(numeros.estrelas)} />
-        <Item nome="Top linguagem" valor={linguagens[0]?.nome ?? '—'} />
-        <Item nome="Dia favorito" valor={ritmo.diaMaisAtivo ?? '—'} />
-        <Item nome={`Novos em ${novidades.ano}`} valor={fmt.format(novidades.criados)} />
-        <Item nome="Destaque" valor={destaque?.nome ?? '—'} />
-        <div className="col-span-2">
-          <Item nome="Persona" valor={persona.titulo} />
+
+      {fatia !== null && persona.chave && (
+        <Adesivo atraso={2500} giro={5} className="mt-[5cqw] self-center bg-tinta text-chiclete">
+          {Math.round(fatia * 100)}% da sua atividade
+        </Adesivo>
+      )}
+      <Nota atraso={2800}>Pelo tipo de atividade pública dos últimos 30 dias ({persona.totalEventos} eventos).</Nota>
+    </Cartaz>
+  )
+}
+
+// ------------------------------------------------------------------ Resumo
+
+export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
+  const { perfil, numeros, linguagens, destaque, ritmo, novidades, persona } = wrapped.data
+  const itens = [
+    { nome: 'repos', valor: fmt.format(numeros.repositorios) },
+    { nome: 'estrelas', valor: fmt.format(numeros.estrelas) },
+    { nome: 'top linguagem', valor: linguagens[0]?.nome ?? '—' },
+    { nome: 'dia favorito', valor: ritmo.diaMaisAtivo ?? '—' },
+    { nome: `novos em ${novidades.ano}`, valor: fmt.format(novidades.criados) },
+    { nome: 'destaque', valor: destaque?.nome ?? '—' },
+  ]
+  return (
+    <Cartaz fundo="bg-tinta" tinta="text-creme">
+      <div className="flex items-center gap-[4cqw]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={perfil.avatarUrl}
+          alt=""
+          width={80}
+          height={80}
+          className="animate-carimbo h-[18cqw] w-[18cqw] rounded-[3cqw] border-[0.8cqw] border-limao"
+          style={em(0, { '--giro': '-6deg' } as React.CSSProperties)}
+        />
+        <div className="min-w-0">
+          <p className="animate-entrar font-mono text-[3.4cqw] text-limao" style={em(150)}>
+            wrapped_{wrapped.year}
+          </p>
+          <Titulo atraso={250} tamanho="text-[8.5cqw]" className="truncate">
+            {perfil.nome}
+          </Titulo>
+          <p className="font-mono text-[3.4cqw] opacity-60">@{perfil.login}</p>
         </div>
+      </div>
+
+      <dl className="mt-[6cqw] grid grid-cols-2 gap-x-[4cqw] gap-y-[3.5cqw]">
+        {itens.map((item, i) => (
+          <div key={item.nome} className="animate-entrar min-w-0 border-t-[0.4cqw] border-creme/25 pt-[1.5cqw]" style={em(400 + i * 100)}>
+            <dt className="font-mono text-[2.8cqw] uppercase opacity-60">{item.nome}</dt>
+            <dd className="truncate font-titulo text-[6cqw] font-bold leading-tight">{item.valor}</dd>
+          </div>
+        ))}
       </dl>
-      <Suspense fallback={<div className="h-16" />}>
-        <ReacoesDoResumo wrapped={wrapped} />
-      </Suspense>
-      <Link
-        href={`/${wrapped.username}/compartilhar`}
-        className="self-start rounded-full bg-white px-6 py-2 font-bold text-purple-800 hover:scale-105"
-      >
-        Compartilhar
-      </Link>
-    </Card>
+
+      <Adesivo atraso={1300} giro={-3} className="mt-[5cqw] self-start bg-limao text-tinta">
+        {persona.titulo}
+      </Adesivo>
+
+      <div className="mt-auto flex flex-col gap-[3cqw]">
+        <Suspense fallback={<div className="h-[16cqw]" />}>
+          <ReacoesDoResumo wrapped={wrapped} />
+        </Suspense>
+        <Link
+          href={`/${wrapped.username}/compartilhar`}
+          className="rounded-full bg-creme py-[3cqw] text-center font-titulo text-[5cqw] font-extrabold text-tinta transition hover:bg-limao"
+        >
+          Compartilhar
+        </Link>
+      </div>
+    </Cartaz>
   )
 }
 
@@ -290,13 +456,4 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
 async function ReacoesDoResumo({ wrapped }: { wrapped: WrappedRow }) {
   const contagem = await getReactionCounts(wrapped.id, wrapped.username)
   return <Reacoes wrappedId={wrapped.id} usuario={wrapped.username} contagem={contagem} />
-}
-
-function Item({ nome, valor }: { nome: string; valor: string }) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-widest text-white/60">{nome}</dt>
-      <dd className="truncate text-xl font-bold">{valor}</dd>
-    </div>
-  )
 }
