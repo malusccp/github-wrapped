@@ -4,31 +4,26 @@ import { useActionState } from 'react'
 import { reagir, type EstadoReacao } from '@/lib/actions'
 import type { ContagemReacoes, TipoReacao } from '@/lib/types'
 
-// Ícones cheios (não só contorno), grandes e cada um na sua cor, com o nome
-// ao lado: dá para reconhecer de primeira.
+// Ícones de traço (desenho do Lucide, licença ISC), todos com a mesma
+// espessura. Em repouso ficam na cor do texto; ao escolher, ganham a cor da
+// reação. O nome de cada um fica só no aria-label (leitores de tela).
 const BOTOES: { tipo: TipoReacao; nome: string; cor: string; icone: React.ReactNode }[] = [
   {
     tipo: 'fogo',
     nome: 'fogo',
     cor: 'text-laranja',
     icone: (
-      <path
-        d="M12 1.5c.9 3.4 6 5.6 6 11.3a6 6 0 0 1-12 0c0-2.6 1.1-4.2 2.4-5.4.2 2 1.3 3.1 2.6 3.3C10.4 7.4 10.9 4.3 12 1.5z"
-        fill="currentColor"
-      />
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
     ),
   },
   {
     tipo: 'palmas',
-    nome: 'palmas',
+    nome: 'curti',
     cor: 'text-limao',
     icone: (
       <>
-        <path
-          d="M6.5 11.5V6.2a1.6 1.6 0 0 1 3.2 0v4.3h.6V4.4a1.6 1.6 0 0 1 3.2 0v6.1h.6V5.6a1.6 1.6 0 0 1 3.2 0v5.6h.5V8.4a1.6 1.6 0 0 1 3.2 0v6.2a8.3 8.3 0 0 1-8.3 8.3h-.6a7.2 7.2 0 0 1-5.8-2.9l-3.4-4.6a1.7 1.7 0 0 1 2.7-2l.9 1.2z"
-          fill="currentColor"
-        />
-        <path d="M3 4.5l1.6 1.3M5.5 1.8l.6 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M7 10v12" />
+        <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
       </>
     ),
   },
@@ -38,10 +33,8 @@ const BOTOES: { tipo: TipoReacao; nome: string; cor: string; icone: React.ReactN
     cor: 'text-chiclete',
     icone: (
       <>
-        <circle cx="12" cy="12" r="10.5" fill="currentColor" />
-        <ellipse cx="8.4" cy="9.6" rx="1.4" ry="1.8" fill="#121117" />
-        <ellipse cx="15.6" cy="9.6" rx="1.4" ry="1.8" fill="#121117" />
-        <ellipse cx="12" cy="16.2" rx="2.6" ry="3" fill="#121117" />
+        <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+        <path d="M20 3v4M22 5h-4" />
       </>
     ),
   },
@@ -77,17 +70,23 @@ export function Reacoes({
               value={b.tipo}
               disabled={pendente}
               aria-label={`Reagir com ${b.nome} (${contagem[b.tipo]})`}
-              className={`flex flex-1 items-center justify-center gap-[2cqw] rounded-full border-[0.5cqw] py-[2.2cqw] transition hover:-translate-y-[0.5cqw] disabled:cursor-wait disabled:opacity-60 ${
-                escolhida ? 'border-current bg-creme/10' : 'border-creme/20 hover:border-creme/50'
-              } ${b.cor}`}
+              className={`flex flex-1 items-center justify-center gap-[2.4cqw] rounded-full border-[0.5cqw] py-[2.6cqw] transition hover:-translate-y-[0.5cqw] disabled:cursor-wait disabled:opacity-60 ${
+                escolhida ? `border-current bg-creme/10 ${b.cor}` : 'border-creme/20 text-creme hover:border-creme/50'
+              }`}
             >
-              <svg viewBox="0 0 24 24" className="h-[7cqw] w-[7cqw] shrink-0" aria-hidden>
+              <svg
+                viewBox="0 0 24 24"
+                className="h-[5.6cqw] w-[5.6cqw] shrink-0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 {b.icone}
               </svg>
-              <span className="flex flex-col items-start leading-none">
-                <span className="font-mono text-[4.4cqw] font-bold tabular-nums text-creme">{contagem[b.tipo]}</span>
-                <span className="font-mono text-[2.6cqw] text-creme/60">{b.nome}</span>
-              </span>
+              <span className="font-mono text-[4.4cqw] font-bold tabular-nums text-creme">{contagem[b.tipo]}</span>
             </button>
           )
         })}
