@@ -33,6 +33,8 @@ export const EVENTO_DURACAO = 'wrapped:duracao'
 export const EVENTO_PAUSA = 'wrapped:pausa'
 // - a tela com vídeo avisa quando terminou (o player só avança aí);
 export const EVENTO_FIM = 'wrapped:fim'
+// - uma tela interativa (o quiz) segura o avanço até a pessoa responder.
+export const EVENTO_ESPERAR = 'wrapped:esperar'
 
 export type SlugTela = (typeof TELAS)[number]['slug']
 

@@ -10,7 +10,21 @@ import type { Gemeo, GitHubRepo, GitHubUser } from './types'
 // Custa poucas chamadas (1 a 3 buscas, até 4 perfis e 1 lista de repositórios)
 // e só roda ao gerar ou atualizar o Wrapped; o resultado fica salvo no banco.
 
-const MAX_PERFIS = 4
+const MAX_PERFIS = 10 // perfis consultados no máximo, somando as buscas
+
+// O campo "location" do GitHub é texto livre: tem endereço completo,
+// "Earth", "localhost", emoji… Só vale como cidade algo no formato
+// "Cidade" ou "Cidade, País" (até 3 partes curtas, só letras).
+const SEM_SENTIDO = /\b(earth|world|worldwide|internet|remote|everywhere|planet|localhost|home|mars|moon|universe)\b/i
+
+export function localValido(local: string | null): string | null {
+  const texto = local?.trim().replace(/\s+/g, ' ')
+  if (!texto || texto.length > 40 || SEM_SENTIDO.test(texto)) return null
+  const partes = texto.split(',').map((p) => p.trim())
+  if (partes.length > 3) return null
+  const ok = partes.every((p) => p.length >= 2 && p.length <= 25 && /^[\p{L}][\p{L} .'-]*$/u.test(p))
+  return ok ? partes.join(', ') : null
+}
 
 export async function encontrarGemeo(user: GitHubUser, repos: GitHubRepo[]): Promise<Gemeo | null> {
   const minhas = topLinguagens(repos, 100)
@@ -26,24 +40,23 @@ export async function encontrarGemeo(user: GitHubUser, repos: GitHubRepo[]): Pro
     `language:"${lingua}" repos:>3 type:user`,
   ]
 
+  // Passa pelas buscas (da mais exigente para a mais solta) até achar alguém
+  // com uma cidade de verdade no perfil (a tela mostra "perto de…"). Se
+  // ninguém tiver, fica com o primeiro candidato, sem cidade.
+  let reserva: GitHubUser | null = null
+  let perfisVistos = 0
   try {
-    for (const q of buscas) {
+    busca: for (const q of buscas) {
       const candidatos = (await searchUsers(q)).filter((l) => l.toLowerCase() !== user.login.toLowerCase())
-      if (candidatos.length === 0) continue
-
-      // Prefere quem preencheu a cidade no perfil (a tela mostra "perto de…").
-      let escolhido: GitHubUser | null = null
-      for (const login of candidatos.slice(0, MAX_PERFIS)) {
+      for (const login of candidatos) {
+        if (perfisVistos++ >= MAX_PERFIS) break busca
         const perfil = await getUser(login)
         if (!perfil) continue
-        escolhido ??= perfil
-        if (perfil.location) {
-          escolhido = perfil
-          break
-        }
+        reserva ??= perfil
+        if (localValido(perfil.location)) return await montar(perfil, minhas)
       }
-      if (escolhido) return await montar(escolhido, minhas)
     }
+    if (reserva) return await montar(reserva, minhas)
   } catch {
     // Limite da API ou erro: o Wrapped sai sem o outro eu, mas sai.
   }
@@ -73,7 +86,7 @@ async function montar(gemeo: GitHubUser, minhas: ReturnType<typeof topLinguagens
     .map((x) => x.nome)
 
   return {
-    local: gemeo.location?.trim() || null,
+    local: localValido(gemeo.location),
     entrouEm: gemeo.created_at,
     repositorios: gemeo.public_repos,
     seguidores: gemeo.followers,

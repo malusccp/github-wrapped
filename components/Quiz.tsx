@@ -1,32 +1,25 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { EVENTO_ESPERAR } from '@/lib/telas'
 
 // Quiz da tela Novidades: "quantos repositórios você criou?".
-// Tocar numa opção revela a resposta. Se ninguém tocar, a resposta aparece
-// sozinha antes de o player passar de tela. Os botões não avançam a tela
-// (o player ignora cliques em botões).
+// Tocar numa opção revela a resposta. Enquanto ninguém escolhe, a tela fica
+// parada: o quiz avisa o player para esperar (EVENTO_ESPERAR) e só libera o
+// tempo da tela depois da escolha. Os botões não avançam a tela (o player
+// ignora cliques em botões).
 
-export function Quiz({
-  certa,
-  opcoes,
-  revelarEm = 4200,
-  children,
-}: {
-  certa: number
-  opcoes: number[]
-  revelarEm?: number
-  children: React.ReactNode
-}) {
+export function Quiz({ certa, opcoes, children }: { certa: number; opcoes: number[]; children: React.ReactNode }) {
   const [escolha, setEscolha] = useState<number | null>(null)
-  const [revelado, setRevelado] = useState(false)
+  const mostrar = escolha !== null
 
+  // Segura o player enquanto não há resposta; solta ao sair da tela.
   useEffect(() => {
-    const t = setTimeout(() => setRevelado(true), revelarEm)
-    return () => clearTimeout(t)
-  }, [revelarEm])
-
-  const mostrar = revelado || escolha !== null
+    window.dispatchEvent(new CustomEvent(EVENTO_ESPERAR, { detail: !mostrar }))
+    return () => {
+      window.dispatchEvent(new CustomEvent(EVENTO_ESPERAR, { detail: false }))
+    }
+  }, [mostrar])
 
   return (
     <div className="flex flex-col gap-[4cqw]">
@@ -53,7 +46,7 @@ export function Quiz({
         {mostrar && (
           <div className="animate-entrar">
             <p className="font-mono text-[3.6cqw] font-bold uppercase">
-              {escolha === null ? 'A resposta é…' : escolha === certa ? 'Acertou! ✔' : 'Quase! A resposta é…'}
+              {escolha === certa ? 'Acertou! ✔' : 'Quase! A resposta é…'}
             </p>
             {children}
           </div>

@@ -7,6 +7,7 @@ import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   DURACAO_TELA_MS,
   EVENTO_DURACAO,
+  EVENTO_ESPERAR,
   EVENTO_FIM,
   EVENTO_PAUSA,
   TELAS,
@@ -32,27 +33,30 @@ export function Player({ children }: { children: React.ReactNode }) {
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-black">
       {/* Coluna do card: a largura é o menor valor entre a tela e o que cabe
           na altura mantendo 9:16 (sobra espaço para a navegação embaixo). */}
-      <div className="flex w-[min(calc(100vw-1rem),calc((100dvh-4.5rem)*9/16))] flex-col">
-        {/* aspect-[9/16]: o card tem sempre a mesma proporção.
+      {/* `group` + faixas laterais (sm:px-20): passar o mouse no card ou ao
+          lado dele mostra as setas. */}
+      <div className="group relative sm:px-20">
+        <div className="flex w-[min(calc(100vw-1rem),calc((100dvh-2rem)*9/16))] flex-col">
+          {/* aspect-[9/16]: o card tem sempre a mesma proporção.
             @container: as telas usam unidades cqw (% da largura do card),
             então o texto cresce e diminui junto com o card. */}
-        <div className="@container relative aspect-[9/16] w-full overflow-hidden rounded-[4cqw] shadow-2xl ring-1 ring-creme/15">
-          {/* useParams() lê a URL, que só existe na requisição: com Cache
+          <div className="@container relative aspect-[9/16] w-full overflow-hidden rounded-[4cqw] shadow-2xl ring-1 ring-creme/15">
+            {/* useParams() lê a URL, que só existe na requisição: com Cache
               Components precisa de <Suspense>. O fallback (barra vazia) vai
               no HTML estático. */}
-          <div className="absolute inset-x-0 top-0 z-10 px-[3cqw] pt-[2.5cqw]">
-            <Suspense fallback={<Barra atual={-1} pausado />}>
-              <Controles area={area} />
-            </Suspense>
-          </div>
+            <div className="absolute inset-x-0 top-0 z-10 px-[3cqw] pt-[2.5cqw]">
+              <Suspense fallback={<Barra atual={-1} pausado />}>
+                <Controles area={area} />
+              </Suspense>
+            </div>
 
-          <div ref={area} className="absolute inset-0 cursor-pointer select-none">
-            {children}
+            <div ref={area} className="absolute inset-0 cursor-pointer select-none">
+              {children}
+            </div>
           </div>
         </div>
-
-        <Suspense fallback={<div className="h-12" />}>
-          <Navegacao />
+        <Suspense>
+          <Setas />
         </Suspense>
       </div>
 
@@ -103,7 +107,19 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
   const [segurando, setSegurando] = useState(false)
 
   const ultima = atual === TELAS.length - 1
-  const pausado = pausadoPeloUsuario || segurando || modalAberto
+  // Tela interativa (quiz) esperando a resposta: o tempo não corre.
+  const [espera, setEspera] = useState<{ tela: number; ativa: boolean } | null>(null)
+  const esperando = espera?.tela === atual && espera.ativa
+  const pausado = pausadoPeloUsuario || segurando || modalAberto || esperando
+
+  useEffect(() => {
+    function aoEsperar(e: Event) {
+      const tela = indiceDaTela(window.location.pathname.split('/')[2] ?? '')
+      setEspera({ tela, ativa: (e as CustomEvent<boolean>).detail })
+    }
+    window.addEventListener(EVENTO_ESPERAR, aoEsperar)
+    return () => window.removeEventListener(EVENTO_ESPERAR, aoEsperar)
+  }, [])
 
   // Uma tela com vídeo avisa a duração real; ela vale só para aquela tela.
   // Nessa tela a barra só mostra o progresso: quem manda avançar é o vídeo,
@@ -152,7 +168,6 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
     return () => window.removeEventListener(EVENTO_FIM, aoTerminar)
   }, [atual, irPara])
 
-
   // Prefetch da próxima tela: quando o tempo acabar, ela já está carregada.
   useEffect(() => {
     if (!ultima) router.prefetch(`/${usuario}/${TELAS[atual + 1].slug}`)
@@ -184,8 +199,7 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
     let inicio = 0
     let timer: ReturnType<typeof setTimeout> | undefined
 
-    const interativo = (e: Event) =>
-      e.target instanceof Element && e.target.closest('a, button, input') !== null
+    const interativo = (e: Event) => e.target instanceof Element && e.target.closest('a, button, input') !== null
 
     function aoPressionar(e: PointerEvent) {
       if (interativo(e)) return
@@ -253,7 +267,11 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
       >
         {pausadoPeloUsuario ? '▶' : '❚❚'}
       </button>
-      <Link href={`/${usuario}`} aria-label="Sair dos stories" className="w-[6cqw] text-center opacity-80 hover:opacity-100">
+      <Link
+        href={`/${usuario}`}
+        aria-label="Sair dos stories"
+        className="w-[6cqw] text-center opacity-80 hover:opacity-100"
+      >
         ✕
       </Link>
     </div>
@@ -294,39 +312,63 @@ function Barra({
   )
 }
 
-// Links "Anterior" e "Próxima": navegação com <Link> (acessível, funciona
-// sem mouse e faz prefetch sozinho quando aparece na tela).
-function Navegacao() {
+// Setas dos lados do card, escondidas até o mouse passar por cima (no
+// celular não aparecem: lá se toca no card). São <Link>: acessíveis pelo
+// teclado (aparecem ao receber foco) e fazem prefetch sozinhas.
+function Setas() {
   const { usuario, atual } = useTelaAtual()
   const anterior = atual === 0 ? `/${usuario}` : `/${usuario}/${TELAS[atual - 1].slug}`
-  const proxima = atual < TELAS.length - 1 ? `/${usuario}/${TELAS[atual + 1].slug}` : null
+  const ultima = atual === TELAS.length - 1
+  const proxima = ultima ? `/${usuario}/${TELAS[0].slug}` : `/${usuario}/${TELAS[atual + 1].slug}`
+  const estilo =
+    'absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-creme opacity-0 transition hover:bg-white/25 focus-visible:opacity-100 group-hover:opacity-100 sm:flex'
 
   return (
-    <nav className="flex h-12 items-center justify-between font-mono text-xs text-creme/60">
-      <Link href={anterior} className="rounded-full px-3 py-2 hover:bg-white/10 hover:text-white">
-        ‹ {atual === 0 ? 'Capa' : 'Anterior'}
+    <>
+      <Link
+        href={anterior}
+        aria-label={atual === 0 ? 'Voltar para a capa' : 'Tela anterior'}
+        className={`${estilo} left-4`}
+      >
+        <Seta direcao="esquerda" />
       </Link>
-      <span className="hidden text-creme/30 sm:block">← → navegam · espaço pausa</span>
-      {proxima ? (
-        <Link href={proxima} className="rounded-full px-3 py-2 hover:bg-white/10 hover:text-white">
-          Próxima ›
-        </Link>
-      ) : (
-        <Link
-          href={`/${usuario}/${TELAS[0].slug}`}
-          className="rounded-full px-3 py-2 hover:bg-white/10 hover:text-white"
-        >
-          Ver de novo ↺
-        </Link>
-      )}
-    </nav>
+      <Link href={proxima} aria-label={ultima ? 'Ver de novo' : 'Próxima tela'} className={`${estilo} right-4`}>
+        {ultima ? <span className="text-xl">↺</span> : <Seta direcao="direita" />}
+      </Link>
+    </>
+  )
+}
+
+function Seta({ direcao }: { direcao: 'esquerda' | 'direita' }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-6 w-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d={direcao === 'esquerda' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </svg>
   )
 }
 
 // Ícones de som (SVG desenhado aqui, sem biblioteca). Usam currentColor.
 function IconeSomLigado() {
   return (
-    <svg viewBox="0 0 24 24" className="mx-auto h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      className="mx-auto h-[4.4cqw] w-[4.4cqw]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
       <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
       <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
     </svg>
@@ -335,7 +377,16 @@ function IconeSomLigado() {
 
 function IconeSomDesligado() {
   return (
-    <svg viewBox="0 0 24 24" className="mx-auto h-[4.4cqw] w-[4.4cqw]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      className="mx-auto h-[4.4cqw] w-[4.4cqw]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
       <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
       <path d="M17 9l5 6M22 9l-5 6" />
     </svg>

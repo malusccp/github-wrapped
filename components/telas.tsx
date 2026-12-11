@@ -882,25 +882,29 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
       </div>
 
       <div className="flex flex-1 flex-col px-[7cqw] pt-[5cqw]">
-        <div className="grid grid-cols-2 gap-x-[5cqw]">
+        {/* Linguagens têm nomes curtos; repositórios ganham mais espaço e
+            letra menor, para caber mais do nome. */}
+        <div className="grid grid-cols-[34%_1fr] gap-x-[5cqw]">
           <Top titulo="Top linguagens" itens={linguagens.map((l) => l.nome)} atraso={400} />
-          <Top titulo="Top repositórios" itens={repos.map((r) => r.nome)} atraso={600} />
+          <Top titulo="Top repositórios" itens={repos.map((r) => r.nome)} atraso={600} tamanho="text-[3.7cqw]" />
         </div>
 
-        <div className="mt-[5cqw] grid grid-cols-2 gap-x-[5cqw]">
+        <div className="mt-[4.5cqw] grid grid-cols-[34%_1fr] gap-x-[5cqw]">
           <div className="animate-entrar min-w-0" style={em(900)}>
             <p className="text-[3.2cqw] opacity-60">Estrelas recebidas</p>
-            <p className="truncate font-titulo text-[8.5cqw] font-extrabold leading-tight text-chiclete">
+            <p className="truncate font-titulo text-[7.5cqw] font-extrabold leading-tight text-chiclete">
               {fmt.format(numeros.estrelas)}
             </p>
           </div>
           <div className="animate-entrar min-w-0" style={em(1050)}>
             <p className="text-[3.2cqw] opacity-60">Persona</p>
-            <p className="font-titulo text-[6.5cqw] font-extrabold leading-tight text-chiclete">{persona.titulo}</p>
+            <p className="line-clamp-2 font-titulo text-[5.8cqw] font-extrabold leading-[1.05] text-chiclete">
+              {persona.titulo}
+            </p>
           </div>
         </div>
 
-        <div className="mt-auto pb-[4cqw]">
+        <div className="mt-auto pb-[5cqw] pt-[3cqw]">
           <Suspense fallback={<div className="h-[12cqw]" />}>
             <ReacoesDoResumo wrapped={wrapped} />
           </Suspense>
@@ -911,14 +915,24 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
 }
 
 // Lista numerada de 1 a 5, como no Wrapped do Spotify.
-function Top({ titulo, itens, atraso }: { titulo: string; itens: string[]; atraso: number }) {
+function Top({
+  titulo,
+  itens,
+  atraso,
+  tamanho = 'text-[4.4cqw]',
+}: {
+  titulo: string
+  itens: string[]
+  atraso: number
+  tamanho?: string
+}) {
   return (
     <div className="animate-entrar min-w-0" style={em(atraso)}>
       <p className="text-[3.2cqw] opacity-60">{titulo}</p>
       <ol className="mt-[1.5cqw] flex flex-col gap-[0.6cqw]">
         {itens.slice(0, 5).map((nome, i) => (
-          <li key={nome} className="flex gap-[2cqw] font-titulo text-[4.4cqw] font-bold leading-tight">
-            <span className="opacity-60">{i + 1}</span>
+          <li key={nome} className={`flex items-baseline gap-[2cqw] font-titulo font-bold leading-[1.3] ${tamanho}`}>
+            <span className="text-[3.6cqw] opacity-60">{i + 1}</span>
             <span className="truncate">{nome}</span>
           </li>
         ))}

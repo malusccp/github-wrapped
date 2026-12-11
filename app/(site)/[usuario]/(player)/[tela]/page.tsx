@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { getWrapped } from '@/lib/wrapped'
 import { telaValida, type SlugTela } from '@/lib/telas'
 import type { WrappedRow } from '@/lib/types'
+import { NovaVisita } from '@/components/NovaVisita'
 import {
   TelaDestaque,
   TelaConexao,
@@ -39,5 +40,10 @@ export default async function TelaPage({ params }: PageProps<'/[usuario]/[tela]'
   if (!wrapped) notFound()
 
   const Componente = COMPONENTES[tela]
-  return <Componente wrapped={wrapped} />
+  // NovaVisita: ao voltar para esta tela, ela recomeça (quiz sem resposta).
+  return (
+    <NovaVisita>
+      <Componente wrapped={wrapped} />
+    </NovaVisita>
+  )
 }
