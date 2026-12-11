@@ -139,7 +139,7 @@ function pseudo(n: number) {
 /** Nota de rodapé pequena (de onde vem o dado). */
 export function Nota({ children, atraso = 0 }: { children: React.ReactNode; atraso?: number }) {
   return (
-    <p className="animate-entrar mt-auto font-mono text-[2.9cqw] leading-snug opacity-60" style={em(atraso)}>
+    <p className="animate-entrar mt-auto font-mono text-[3.1cqw] leading-snug opacity-60" style={em(atraso)}>
       {children}
     </p>
   )

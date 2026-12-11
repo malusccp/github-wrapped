@@ -7,8 +7,8 @@ import Link from 'next/link'
 export default function SiteLayout({ children }: LayoutProps<'/'>) {
   return (
     <>
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5 font-mono text-sm">
-        <Link href="/" className="flex items-center gap-2 font-bold">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-3 font-mono text-sm">
+        <Link href="/" className="flex items-center gap-2 py-3 font-bold">
           <span aria-hidden className="grid grid-cols-2 gap-[2px]">
             <span className="h-2 w-2 rounded-[2px] bg-limao" />
             <span className="h-2 w-2 rounded-[2px] bg-limao/40" />
@@ -17,11 +17,11 @@ export default function SiteLayout({ children }: LayoutProps<'/'>) {
           </span>
           github_wrapped
         </Link>
-        <nav className="flex gap-5 text-creme/60">
-          <Link href="/" className="hover:text-limao">
+        <nav className="flex gap-2 text-creme/60">
+          <Link href="/" className="px-2 py-3 hover:text-limao">
             início
           </Link>
-          <Link href="/ranking" className="hover:text-limao">
+          <Link href="/ranking" className="px-2 py-3 hover:text-limao">
             ranking
           </Link>
         </nav>

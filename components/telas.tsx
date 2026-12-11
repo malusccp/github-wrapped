@@ -426,7 +426,7 @@ export function TelaRitmo({ wrapped }: { wrapped: WrappedRow }) {
               return (
                 <li key={faixa} className="animate-entrar flex items-center gap-[2.5cqw]" style={em(2600 + i * 120)}>
                   <span className={`w-[30cqw] text-[3.8cqw] ${top ? 'font-bold text-limao' : ''}`}>
-                    {faixa.toLowerCase()} <span className="font-mono text-[2.6cqw] opacity-60">{horas}</span>
+                    {faixa.toLowerCase()} <span className="font-mono text-[3cqw] opacity-60">{horas}</span>
                   </span>
                   <span className="h-[3cqw] flex-1 rounded-full bg-creme/15">
                     <span
@@ -504,7 +504,7 @@ export function TelaPersona({ wrapped }: { wrapped: WrappedRow }) {
             </div>
             {/* Frente */}
             <div className="absolute inset-0 flex flex-col gap-[2.5cqw] rounded-[4cqw] border-[1cqw] border-tinta bg-creme p-[4cqw] [backface-visibility:hidden]">
-              <div className="flex items-center justify-between font-mono text-[2.8cqw] font-bold uppercase">
+              <div className="flex items-center justify-between font-mono text-[3.1cqw] font-bold uppercase">
                 <span className="rounded-full bg-tinta px-[2cqw] py-[0.5cqw] text-chiclete">{rar.nome}</span>
                 <span aria-label={`${rar.estrelas} de 4 estrelas`}>
                   {'★'.repeat(rar.estrelas)}
@@ -517,10 +517,10 @@ export function TelaPersona({ wrapped }: { wrapped: WrappedRow }) {
               <p className="text-center font-titulo text-[7cqw] font-extrabold leading-[0.95] tracking-tight">
                 {persona.titulo}
               </p>
-              <p className="text-center text-[2.9cqw] leading-snug opacity-80">{persona.descricao}</p>
+              <p className="text-center text-[3.1cqw] leading-snug opacity-80">{persona.descricao}</p>
               <ul className="mt-auto flex flex-col gap-[1.2cqw] border-t-[0.4cqw] border-tinta/20 pt-[2cqw]">
                 {ATRIBUTOS.map((a) => (
-                  <li key={a.chave} className="flex items-center gap-[2cqw] font-mono text-[2.6cqw]">
+                  <li key={a.chave} className="flex items-center gap-[2cqw] font-mono text-[3cqw]">
                     <span className={`w-[22cqw] ${a.chave === persona.chave ? 'font-bold' : 'opacity-70'}`}>
                       {a.nome}
                     </span>
@@ -552,7 +552,7 @@ export function TelaPersona({ wrapped }: { wrapped: WrappedRow }) {
               <div className="absolute inset-x-[6cqw] top-1/2 -translate-y-1/2 rotate-[-4deg] rounded-[2cqw] border-[0.8cqw] border-tinta bg-creme p-[4cqw] text-center">
                 <p className="font-mono text-[3cqw] font-bold uppercase">pacote dev</p>
                 <p className="font-titulo text-[11cqw] font-extrabold leading-none">{wrapped.year}</p>
-                <p className="font-mono text-[2.6cqw]">1 carta · persona</p>
+                <p className="font-mono text-[3cqw]">1 carta · persona</p>
               </div>
             </div>
             {/* Tira de cima, que rasga. */}
@@ -560,7 +560,7 @@ export function TelaPersona({ wrapped }: { wrapped: WrappedRow }) {
               className="animate-rasgar absolute inset-x-0 top-0 h-[12cqw] rounded-t-[3cqw] border-[1cqw] border-b-[0.5cqw] border-dashed border-tinta bg-creme"
               style={em(1100)}
             >
-              <p className="pt-[2cqw] text-center font-mono text-[2.8cqw] font-bold">✂ abra aqui</p>
+              <p className="pt-[2cqw] text-center font-mono text-[3.1cqw] font-bold">✂ abra aqui</p>
             </div>
           </div>
         </div>
@@ -647,7 +647,7 @@ export function TelaGemeo({ wrapped }: { wrapped: WrappedRow }) {
             <div key={f.nome} className="animate-entrar" style={em(4300 + i * 250)}>
               <dt className="text-[3.4cqw] opacity-75">{f.nome}</dt>
               <dd className="font-titulo text-[6.4cqw] font-extrabold leading-tight text-limao">{f.valor}</dd>
-              {f.nota && <dd className="text-[2.9cqw] opacity-70">{f.nota}</dd>}
+              {f.nota && <dd className="text-[3.1cqw] opacity-70">{f.nota}</dd>}
             </div>
           ))}
         </dl>
@@ -737,7 +737,7 @@ function CapaLinguagem({
       <span className="relative font-titulo text-[13cqw] font-extrabold leading-none tracking-tight mix-blend-hard-light">
         {sigla}
       </span>
-      <span className="relative truncate font-mono text-[2.8cqw] font-bold uppercase">{nome}</span>
+      <span className="relative truncate font-mono text-[3.1cqw] font-bold uppercase">{nome}</span>
     </div>
   )
 }

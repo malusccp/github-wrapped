@@ -12,7 +12,10 @@ import { getMaisVistos } from '@/lib/wrapped'
 export default function HomePage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-20 px-6 pb-20 pt-8">
-      <section className="grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
+      {/* grid-cols-1 = minmax(0,1fr): a coluna nunca fica mais larga que a tela
+          (sem isso, no celular a página passava de 375px e o navegador
+          diminuía o zoom de tudo). */}
+      <section className="grid grid-cols-1 items-center gap-10 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
           <p className="animate-entrar font-mono text-sm text-limao">&gt; retrospectiva_dev</p>
           <h1
@@ -35,9 +38,9 @@ export default function HomePage() {
       </section>
 
       <section className="flex flex-col gap-5">
-        <div className="flex items-baseline justify-between border-b-2 border-creme pb-2">
-          <h2 className="font-titulo text-3xl font-extrabold tracking-tight">Os mais abertos</h2>
-          <Link href="/ranking" className="font-mono text-sm text-limao hover:underline">
+        <div className="flex items-baseline justify-between gap-4 border-b-2 border-creme pb-2">
+          <h2 className="font-titulo text-2xl font-extrabold tracking-tight sm:text-3xl">Os mais abertos</h2>
+          <Link href="/ranking" className="shrink-0 py-2 font-mono text-sm text-limao hover:underline">
             ver ranking →
           </Link>
         </div>

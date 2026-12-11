@@ -22,7 +22,7 @@ export default function RankingPage() {
       </h1>
       <p className="mt-3 text-creme/60">Wrappeds mais vistos e mais reagidos.</p>
 
-      <div className="mt-10 grid gap-12 md:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-12 md:grid-cols-2">
         <section className="flex flex-col gap-4">
           <h2 className="border-b-2 border-creme pb-2 font-titulo text-3xl font-extrabold tracking-tight">👀 Mais vistos</h2>
           <Suspense fallback={<ListaEsqueleto linhas={10} />}>

@@ -24,6 +24,8 @@ import {
 
 type Params = { usuario: string; tela?: string }
 
+const BOTAO = 'flex h-[10cqw] w-[9cqw] items-center justify-center opacity-80 hover:opacity-100'
+
 export function Player({ children }: { children: React.ReactNode }) {
   const area = useRef<HTMLDivElement>(null)
 
@@ -36,13 +38,16 @@ export function Player({ children }: { children: React.ReactNode }) {
       {/* `group` + faixas laterais (sm:px-20): passar o mouse no card ou ao
           lado dele mostra as setas. */}
       <div className="group relative sm:px-20">
-        <div className="@container flex w-[min(calc(100vw-1rem),calc((100dvh-2rem)*9/16))] flex-col">
-          {/* aspect-[9/16]: o card tem sempre a mesma proporção.
+        <div className="@container flex w-[min(100vw,calc(100dvh*9/16))] flex-col sm:w-[min(calc(100vw-1rem),calc((100dvh-2rem)*9/16))]">
+          {/* No celular (abaixo de sm) o card ocupa a tela inteira, sem borda,
+            como os stories do Instagram: a largura é a da tela e a altura,
+            a da tela também (fica 9:16 ou um pouco mais alto).
+            Do sm para cima, aspect-[9/16]: o card tem sempre a mesma proporção.
             O @container fica na coluna (mesma largura do card), e não no
             card: assim até o arredondado do card (rounded-[4cqw]) é medido
             pela largura dele. As telas usam cqw (% da largura do card),
             então o texto cresce e diminui junto com o card. */}
-          <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[4cqw] shadow-2xl ring-1 ring-creme/15">
+          <div className="relative h-dvh w-full overflow-hidden sm:aspect-[9/16] sm:h-auto sm:rounded-[4cqw] sm:shadow-2xl sm:ring-1 sm:ring-creme/15">
             {/* useParams() lê a URL, que só existe na requisição: com Cache
               Components precisa de <Suspense>. O fallback (barra vazia) vai
               no HTML estático. */}
@@ -241,9 +246,11 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
     }
   }, [area, atual, modalAberto, irPara])
 
+  // Os botões são maiores que os ícones (9×10 cqw, uns 34×38px no celular):
+  // o ícone continua pequeno, mas é fácil acertar com o dedo.
   return (
-    <div className="flex items-center gap-2 text-[4cqw] mix-blend-difference text-white">
-      <div className="flex-1">
+    <div className="-mt-[2.5cqw] -mr-[1.5cqw] flex items-center text-[4cqw] mix-blend-difference text-white">
+      <div className="mr-[1cqw] flex-1">
         <Barra
           atual={atual}
           pausado={pausado}
@@ -256,24 +263,20 @@ function Controles({ area }: { area: RefObject<HTMLDivElement | null> }) {
         onClick={() => (ligado ? desligarSom() : ligarSom())}
         aria-label={ligado ? 'Desligar o som' : 'Ligar o som'}
         aria-pressed={ligado}
-        className="w-[6cqw] opacity-80 hover:opacity-100"
+        className={BOTAO}
       >
-        {ligado ? <IconeSomLigado /> : <IconeSomDesligado />}
+        <span className="block w-[5.5cqw]">{ligado ? <IconeSomLigado /> : <IconeSomDesligado />}</span>
       </button>
       <button
         type="button"
         onClick={() => setPausadoPeloUsuario((p) => !p)}
         disabled={modalAberto}
         aria-label={pausadoPeloUsuario ? 'Continuar' : 'Pausar'}
-        className="w-[6cqw] opacity-80 hover:opacity-100 disabled:opacity-30"
+        className={`${BOTAO} disabled:opacity-30`}
       >
         {pausadoPeloUsuario ? '▶' : '❚❚'}
       </button>
-      <Link
-        href={`/${usuario}`}
-        aria-label="Sair dos stories"
-        className="w-[6cqw] text-center opacity-80 hover:opacity-100"
-      >
+      <Link href={`/${usuario}`} aria-label="Sair dos stories" className={BOTAO}>
         ✕
       </Link>
     </div>
