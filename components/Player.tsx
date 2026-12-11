@@ -36,11 +36,13 @@ export function Player({ children }: { children: React.ReactNode }) {
       {/* `group` + faixas laterais (sm:px-20): passar o mouse no card ou ao
           lado dele mostra as setas. */}
       <div className="group relative sm:px-20">
-        <div className="flex w-[min(calc(100vw-1rem),calc((100dvh-2rem)*9/16))] flex-col">
+        <div className="@container flex w-[min(calc(100vw-1rem),calc((100dvh-2rem)*9/16))] flex-col">
           {/* aspect-[9/16]: o card tem sempre a mesma proporção.
-            @container: as telas usam unidades cqw (% da largura do card),
+            O @container fica na coluna (mesma largura do card), e não no
+            card: assim até o arredondado do card (rounded-[4cqw]) é medido
+            pela largura dele. As telas usam cqw (% da largura do card),
             então o texto cresce e diminui junto com o card. */}
-          <div className="@container relative aspect-[9/16] w-full overflow-hidden rounded-[4cqw] shadow-2xl ring-1 ring-creme/15">
+          <div className="relative aspect-[9/16] w-full overflow-hidden rounded-[4cqw] shadow-2xl ring-1 ring-creme/15">
             {/* useParams() lê a URL, que só existe na requisição: com Cache
               Components precisa de <Suspense>. O fallback (barra vazia) vai
               no HTML estático. */}

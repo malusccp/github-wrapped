@@ -889,20 +889,21 @@ export function TelaResumo({ wrapped }: { wrapped: WrappedRow }) {
           <Top titulo="Top repositórios" itens={repos.map((r) => r.nome)} atraso={600} tamanho="text-[3.7cqw]" />
         </div>
 
-        <div className="mt-[4.5cqw] grid grid-cols-[34%_1fr] gap-x-[5cqw]">
-          <div className="animate-entrar min-w-0" style={em(900)}>
-            <p className="text-[3.2cqw] opacity-60">Estrelas recebidas</p>
-            <p className="truncate font-titulo text-[7.5cqw] font-extrabold leading-tight text-chiclete">
-              {fmt.format(numeros.estrelas)}
-            </p>
-          </div>
-          <div className="animate-entrar min-w-0" style={em(1050)}>
-            <p className="text-[3.2cqw] opacity-60">Persona</p>
-            <p className="line-clamp-2 font-titulo text-[5.8cqw] font-extrabold leading-[1.05] text-chiclete">
-              {persona.titulo}
-            </p>
-          </div>
-        </div>
+        {/* Estrelas e persona: mesmo rótulo, mesmo tamanho de valor, alinhados
+            pelo topo (a persona pode quebrar em 2 linhas sem entortar nada). */}
+        <dl className="mt-[4.5cqw] grid grid-cols-[34%_1fr] items-start gap-x-[5cqw]">
+          {[
+            { nome: 'Estrelas recebidas', valor: fmt.format(numeros.estrelas), atraso: 900 },
+            { nome: 'Persona', valor: persona.titulo, atraso: 1050 },
+          ].map((item) => (
+            <div key={item.nome} className="animate-entrar min-w-0" style={em(item.atraso)}>
+              <dt className="truncate text-[3.2cqw] opacity-60">{item.nome}</dt>
+              <dd className="mt-[0.8cqw] line-clamp-2 font-titulo text-[6.2cqw] font-extrabold leading-[1.08] text-chiclete">
+                {item.valor}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
         <div className="mt-auto pb-[5cqw] pt-[3cqw]">
           <Suspense fallback={<div className="h-[12cqw]" />}>
